@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 사이트가 카메라나 알림 같은 권한을 달라고 할 때 나오는 창. 부품에 든 창 대신 앱의 다른 카드와 같은 모양으로 그려요. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:background="@drawable/card" android:elevation="18dp" android:orientation="vertical" android:padding="20dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <androidx.appcompat.widget.AppCompatImageView xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/icon" android:layout_width="26dp" android:layout_height="26dp" android:importantForAccessibility="no" app:tint="@color/ink" />
+            <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:lineSpacingExtra="3dp" android:textColor="@color/ink" android:textSize="16sp" />
+        </LinearLayout>
+        <TextView android:id="@+id/message" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="@color/ink_faint" android:textSize="14sp" android:visibility="gone" />
+        <TextView android:id="@+id/learn_more" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/mozac_feature_sitepermissions_learn_more_title" android:textColor="@color/ink_faint" android:textSize="14sp" android:visibility="gone" />
+        <CheckBox android:id="@+id/do_not_ask_again" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:buttonTint="@color/ink" android:text="@string/mozac_feature_sitepermissions_do_not_ask_again_on_this_site2" android:textColor="@color/ink" android:textSize="14sp" android:visibility="gone" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+            <Button android:id="@+id/deny_button" style="@style/Pill.Soft" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="@string/mozac_feature_sitepermissions_not_allow" />
+            <Button android:id="@+id/allow_button" style="@style/Pill" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/mozac_feature_sitepermissions_allow" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

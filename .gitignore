@@ -1,0 +1,9 @@
+build/
+.gradle/
+local.properties
+.kotlin/
+*.jks
+signing.properties
+
+# 느린 가상 폰에서만 쓰는 시험용 엔진 사본 (15MB, 모질라 파일)
+app/src/check/assets/omni.ja

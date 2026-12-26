@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- 알림에 쓰는 작은 그림. 앱 아이콘의 붓 원과 점을 단순하게 옮겼어요. -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:pathData="M20.18,9.02 A8.7,8.7 0 1 1 16.35,4.47" />
+    <path android:fillColor="#FFFFFF" android:pathData="M18.57,5.09a1.2,1.2 0 1 1 0,2.4a1.2,1.2 0 1 1 0,-2.4z" />
+</vector>

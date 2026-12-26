@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 시험용 빌드(check)에만 들어가요. release에는 이 폴더가 통째로 빠져요.
+         assets/omni.ja는 느린 가상 폰에서도 번역이 끝나도록, 엔진이 15초 만에 꺼지는 시간만 늘린 사본이에요. -->
+    <application>
+        <profileable android:shell="true" />
+        <receiver android:name=".Ask" android:exported="true" android:permission="android.permission.DUMP" />
+        <provider android:name=".Probe" android:authorities="com.timmnery.enso.probe" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

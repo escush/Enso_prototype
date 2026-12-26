@@ -1,0 +1,1080 @@
+{0} · 엔소	{0} · Enso
+시험용	Test
+연결하지 못했어요. 잠시 뒤 다시 해 주세요	Couldn't connect. Please try again in a moment
+서버가 바빠요. 잠시 뒤 다시 맞출게요	The server is busy. We'll sync again shortly
+동기화 데이터를 읽지 못했어요 ({0})	Couldn't read the sync data ({0})
+인터넷에 연결되지 않았어요	No internet connection
+되돌리기	Undo
+‘{0}’에 새 탭이 열렸어요	New tab opened in “{0}”
+탭을 지웠어요	Tab deleted
+탭 {0}개를 닫았어요	Closed {0} {0|tab|tabs}
+‘{0}’로 옮겼어요	Moved to “{0}”
+고정 URL을 지금 주소로 바꿨어요	Pinned URL updated to this page
+패널을 더 추가할 수 없어요	You can't add more panes
+{0}의 팝업을 막았어요	Blocked a pop-up from {0}
+허용	Allow
+새 창: {0}	New window: {0}
+열기	Open
+다른 앱 열기를 막았어요	Stopped the page from opening an app
+이 주소를 열 앱이 없어요	No app can open this address
+스페이스	Space
+새 폴더	New folder
+폴더를 지웠어요	Folder deleted
+가져오지 못했어요	Couldn't load
+피드가 아니에요	This isn't a feed
+AdGuard (광고도 막아요)	AdGuard (also blocks ads)
+이름 없는 인증서	Unnamed certificate
+와이파이에 연결되면 받을게요	Will download when you're on Wi-Fi
+다시 받지 못했어요	Couldn't restart the download
+같은 이름의 파일이 있거나 바꿀 수 없는 파일이에요	That name is taken, or this file can't be renamed
+내 부스트	My Boost
+네이버	Naver
+{0} 저장했어요	Saved {0}
+{0}을 받지 못했어요	Couldn't download {0}
+파일을 받고 있어요	Downloading
+보기	View
+파일	File
+이 인증서를 믿을까요?	Trust this certificate?
+폰에 ‘{0}’ 인증서가 설치되어 있어요. 유니콘 프로처럼 HTTPS 광고까지 걸러 주는 앱이 쓰는 것이라면, 믿어야 페이지가 열려요. 내가 설치한 게 아니라면 믿지 마세요.	“{0}” is installed on this phone. If it belongs to an app that filters HTTPS ads, like Unicorn Pro, pages only open when you trust it. If you didn't install it yourself, don't trust it.
+믿기	Trust
+이 파일은 여기서 열 수 없어요	This file can't be opened here
+페이지를 캡처하고 있어요	Capturing the page
+캡처하지 못했어요	Couldn't capture the page
+캡처를 저장했어요	Screenshot saved
+저장하지 못했어요	Couldn't save
+이 폰에 음성 입력 앱이 없어요	There's no voice input app on this phone
+열 수 있는 앱이 없어요	No app can open this
+이 폰의 홈 화면은 아이콘 추가를 받지 않아요	Your home screen doesn't allow adding icons
+이 파일을 열 앱이 없어요	No app can open this file
+파일이 지워졌거나 옮겨졌어요	The file was deleted or moved
+엔소 잠금 해제	Unlock Enso
+스페이스 잠금	Space lock
+폰에 화면 잠금을 먼저 설정해 주세요	Set up a screen lock on your phone first
+비밀번호 채우기	Fill password
+카드 채우기	Fill card
+‘{0}’을 설치했어요. 메뉴의 ‘확장 프로그램’에서 쓸 수 있어요	“{0}” is installed. Find it under Extensions in the menu
+폴더	Folder
+알림 서버에 연결하지 못했어요	Couldn't connect to the notification server
+알림 연결	Notification connection
+웹사이트 알림을 바로 받고 있어요	Receiving website notifications instantly
+동영상 저장	Saving videos
+동영상을 받고 있어요	Downloading video
+저장할 곳이 없어요	There's nowhere to save this
+이미지	Images
+생방송은 저장할 수 없어요	Live streams can't be saved
+보호된 영상이라 저장할 수 없어요	This video is protected and can't be saved
+받을 내용이 없어요	There's nothing to download
+동영상을 받지 못했어요	Couldn't download the video
+소리와 화면이 따로인 영상이라 저장할 수 없어요	This video keeps sound and picture separate, so it can't be saved
+읽을 글을 찾지 못했어요	No readable text found
+폰 설정에서 음성 읽기(TTS)를 먼저 켜 주세요	Turn on text-to-speech in your phone settings first
+{0}개까지 둘 수 있어요. 먼저 하나를 빼 주세요	You can have up to {0}. Remove one first
+{0} 넣기	Add {0}
+한 줄	One row
+두 줄	Two rows
+사이드바	Sidebar
+하단 바	Bottom bar
+처음대로	Reset
+길게 누르면: 	Long press: 
+없음	None
+길게 누를 때	On long press
+바에서 빼기	Remove from bar
+끌어서 넣고 빼요. 바의 버튼을 누르면 길게 누를 때 할 일도 정할 수 있어요	Drag to add or remove. Tap a button on the bar to choose what a long press does
+넣을 수 있는 버튼	Available buttons
+메뉴 편집	Edit menu
+{0} 빼기	Remove {0}
+아래에서 끌어다 놓으세요	Drag buttons here from below
+누르거나 끌어서 넣어요	Tap or drag to add
+새 비밀 탭	New secret tab
+현재 탭 고정	Pin current tab
+현재 탭 고정 해제	Unpin current tab
+에센셜에 추가	Add to Essentials
+에센셜에서 제거하기	Remove from Essentials
+새 분할	New split
+페이지에서 찾기	Find in page
+현재 URL 복사	Copy current URL
+새 부스트	New Boost
+스페이스 만들기	Create Space
+테마 편집	Edit theme
+폴더 이름	Folder name
+라이브 폴더	Live folder
+탭 정리	Clear tabs
+모든 탭 언로드	Unload all tabs
+사이드바 고정	Keep sidebar open
+사이드바 축소 모드	Compact mode
+라이브러리	Library
+스페이스 경로 설정	Space routing
+동기화	Sync
+{0} 검색	Search {0}
+탭으로 전환	Switch to tab
+스페이스로 이동	Go to Space
+복사한 링크 열기	Open copied link
+비밀 탭에서 검색하거나 주소 입력	Search in secret tab or enter address
+검색, 주소 또는 명령 입력	Search, address or command
+지우기	Clear
+음성 검색	Voice search
+QR 스캔	Scan QR
+이 말로 채우기	Use this text
+링크	Link
+복사했어요	Copied
+카메라를 허용해야 QR 코드를 찍을 수 있어요	Allow the camera to scan QR codes
+설정	Settings
+동기화는 아직 확인하고 있어서 이 파일에서는 잠가 뒀어요	Sync is still being tested, so it's locked in this build
+연결을 시작하지 못했어요. 인터넷을 확인해 주세요	Couldn't start connecting. Check your internet connection
+PC 젠과 연결	Connect to Zen on PC
+QR 코드 찍기	Scan QR code
+PC 화면의 QR 코드를 네모 안에 맞춰 주세요	Line up the QR code on your PC inside the square
+연결이 끊겼어요. 다시 한 번 연결해 주세요.	You've been signed out. Please connect again.
+PC의 젠 화면에 나오는 QR 코드를 찍으면 연결돼요.	Scan the QR code shown in Zen on your PC to connect.
+PC에서 젠을 열고 설정 → 동기화로 가세요	On your PC, open Zen and go to Settings → Sync
+모질라 계정이 없으면 거기서 무료로 만들 수 있어요.	No Mozilla account? You can create one there for free.
+‘다른 기기 연결’을 누르세요	Click “Connect another device”
+화면에 QR 코드가 나와요.	A QR code appears on the screen.
+아래 버튼을 눌러 QR 코드를 찍으세요	Tap the button below and scan the QR code
+PC와 폰에서 한 번씩 확인을 누르면 끝나요.	Confirm once on the PC and once on the phone, and you're done.
+여는 중...	Opening...
+이메일과 인증번호로 로그인	Sign in with email and code
+스페이스와 탭은 폰에서 암호로 잠근 뒤 모질라 서버에 올라가요. 서버에서는 내용을 볼 수 없어요. 비밀번호는 모질라 로그인 페이지에만 입력하고, 이 앱은 받지 않아요.	Your Spaces and tabs are encrypted on this phone before they reach Mozilla's server, so the server can't read them. You enter your password only on Mozilla's sign-in page. This app never sees it.
+방금 맞췄어요	Synced just now
+{0}분 전에 맞췄어요	Synced {0} min ago
+{0}시간 전에 맞췄어요	Synced {0} hr ago
+{0}일 전에 맞췄어요	Synced {0} {0|day|days} ago
+연결됨	Connected
+맞추는 중이에요	Syncing
+PC 젠이 아직 한 번도 동기화하지 않았어요. PC에서 젠을 켜 두고 잠시 뒤 다시 눌러 주세요.	Zen on your PC hasn't synced yet. Leave Zen open there, then try again in a moment.
+PC 젠에서 사이드바 동기화가 꺼져 있어요. 아래에서 켜면 PC에서도 함께 켜져요.	Sidebar sync is off in Zen on your PC. Turning it on below turns it on there too.
+PC 젠이 더 새로운 방식을 쓰고 있어요. 이 앱을 업데이트해야 해요.	Zen on your PC uses a newer sync format. This app needs an update.
+아직 맞추지 않았어요	Not synced yet
+스페이스 {0}개 · 탭 {1}개 · 폴더 {2}개	{0} {0|Space|Spaces} · {1} {1|tab|tabs} · {2} {2|folder|folders}
+사이드바 동기화 켜기	Turn on sidebar sync
+지금 맞추기	Sync now
+고정하지 않은 탭도 맞추기	Sync unpinned tabs too
+PC 젠의 설정 → 동기화에서 ‘고정되지 않은 탭 포함’을 켜면 PC에서 연 탭이 여기에도 나와요	Turn on “Include unpinned tabs” in Zen on your PC under Settings → Sync, and tabs you open there show up here too
+함께 맞추는 것	Also synced
+방문 기록, 북마크, 비밀번호, 카드, 주소	History, bookmarks, passwords, cards, addresses
+이 폰의 연결 끊기	Disconnect this phone
+탭과 스페이스는 폰에 그대로 남아요	Tabs and Spaces stay on this phone
+연결을 끊을까요?	Disconnect?
+이 폰의 스페이스와 탭은 그대로 남고, PC와 더 이상 맞추지 않아요.	Your Spaces and tabs stay on this phone, but they'll no longer sync with your PC.
+연결 끊기	Disconnect
+QR 코드를 네모 안에 맞춰 주세요	Line up the QR code inside the square
+카메라를 열지 못했어요	Couldn't open the camera
+이 QR 코드는 젠 연결용이 아니에요. PC 젠의 설정 → 동기화 → ‘다른 기기 연결’에 나오는 것을 찍어 주세요.	This QR code isn't for connecting Zen. Scan the one in Zen on your PC: Settings → Sync → “Connect another device”.
+목록 닫기	Close list
+탭 목록	Tabs
+접근성	Accessibility
+영상	Video
+영상 자동 재생	Autoplay videos
+페이지를 열면 영상이 저절로 재생돼요	Videos play on their own when a page opens
+직접 누르기 전에는 영상이 재생되지 않아요	Videos don't play until you tap them
+소리 나는 영상도	Videos with sound too
+꺼 두면 소리 없는 영상만 저절로 재생돼요	When off, only silent videos autoplay
+글자 크기	Text size
+폰 설정	Same as phone
+움직임 줄이기	Reduce motion
+페이지의 움직이는 효과를 줄여 달라고 사이트에 알려요	Ask sites to use less animation
+화면 필터	Screen filter
+켜짐	On
+화면을 더 어둡게 하거나 따뜻한 색으로 바꿔요	Dim the screen or make its colors warmer
+웹사이트 알림	Website notifications
+알림 받기	Allow notifications
+사이트가 알림을 보내고 싶어 하면 먼저 물어봐요	Ask first when a site wants to send notifications
+묻지 않고 모두 막아요	Block all without asking
+앱을 닫아도 바로 받기	Receive instantly when the app is closed
+연결을 계속 붙잡아 둬서 배터리를 조금 더 써요	Keeps a connection open, so it uses a little more battery
+지금은 앱을 닫은 동안 15분쯤마다 모아서 와요	When the app is closed, notifications arrive about every 15 minutes
+배터리 제한 풀기	Remove battery limit
+폰이 앱을 재우면 알림이 늦게 와요. 배터리를 ‘제한 없음’으로 바꿔 주세요	Notifications are late when your phone puts the app to sleep. Set battery use to “Unrestricted”
+사이트	Sites
+아직 알림을 정한 사이트가 없어요	No sites have a notification setting yet
+알림을 보내요	Sends notifications
+막아 뒀어요	Blocked
+전체	All
+사진	Photos
+동영상	Videos
+소리	Audio
+문서	Documents
+그 밖	Other
+다른 앱으로 열기	Open in another app
+공유	Share
+이름 바꾸기	Rename
+파일 이름	File name
+주소 복사	Copy address
+목록에서만 지우기	Remove from list only
+파일까지 지우기	Delete the file too
+파일 이름으로 찾기	Search by file name
+정렬	Sort
+최근에 받은 순서	Newest first
+이름 순서	By name
+큰 파일 먼저	Largest first
+받는 중 {0}%	Downloading {0}%
+그만 받기	Stop download
+와이파이를 기다리고 있어요	Waiting for Wi-Fi
+지금 받기	Download now
+받지 않기	Don't download
+받은 파일이 없어요	No downloads yet
+찾는 파일이 없어요	No matching files
+받지 못했어요	Download failed
+멈춤 · 	Paused · 
+잠시 멈춤	Pause
+이어 받기	Resume
+다시 받기	Try again
+파일 메뉴	File menu
+와이파이에서만 받기	Download on Wi-Fi only
+모바일 데이터일 때는 기다렸다가 받아요	Wait while you're on mobile data
+받기 전에 확인	Ask before downloading
+이름을 보여주고 물어본 뒤에 받아요	Show the file name and ask first
+이미 받은 파일이에요	You already have this file
+파일 받기	Download file
+지금은 모바일 데이터예요	You're on mobile data
+와이파이에서 받기	Wait for Wi-Fi
+취소	Cancel
+받기	Download
+파일을 읽지 못했어요	Couldn't read the file
+초	 s
+뒤로	Back
+터치 잠금 풀기	Unlock touch
+터치 잠금	Lock touch
+멈추기	Pause
+재생	Play
+빠르기	Speed
+‘{0}’을 추가할까요?	Add “{0}”?
+이 확장이 할 수 있는 일:\n	This extension can:\n
+추가	Add
+‘{0}’ 앱으로 열까요?	Open in “{0}”?
+다른 앱으로 열까요?	Open in another app?
+여기서 볼게요	Stay here
+앱 열기	Open app
+모든 웹사이트의 내용을 읽고 바꾸기	Read and change your data on all websites
+{0} 읽고 바꾸기	Read and change data on {0}
+열린 탭 보기	See your open tabs
+방문 기록 보기	See your history
+파일 다운로드	Download files
+페이지 이동 보기	See the pages you visit
+개인정보 설정 바꾸기	Change privacy settings
+알림 보내기	Send notifications
+복사한 내용 읽기	Read what you copied
+클립보드에 쓰기	Write to the clipboard
+고정된 탭 초기화	Reset pinned tab
+고정 URL을 현재 URL로 변경	Replace pinned URL with current
+탭 고정	Pin tab
+탭 고정 해제	Unpin tab
+분할 탭에서 탭 분리	Remove from split
+지금 탭과 나눠 보기	Split with current tab
+폴더로 옮기기	Move to folder
+스페이스 변경...	Change Space...
+라벨 편집...	Edit label...
+라벨 편집	Edit label
+링크 복사	Copy link
+탭을 닫았어요. 목록에는 그대로 있어요	Tab closed. It stays in your list
+이미 닫힌 탭이에요	This tab is already closed
+탭 닫기	Close tab
+목록에서 삭제	Remove from list
+이 탭을 목록에서 지울까요?	Remove this tab from the list?
+스페이스 변경	Change Space
+폴더 밖으로 꺼내기	Move out of folder
+위쪽	Top
+아래쪽	Bottom
+왼쪽	Left
+오른쪽	Right
+왼쪽 위	Top left
+왼쪽 아래	Bottom left
+오른쪽 위	Top right
+오른쪽 아래	Bottom right
+가운데	Middle
+{0}번째	No. {0}
+좌우	Side by side
+위아래	Stacked
+격자	Grid
+분할 화면	Split view
+분할 끝내기	End split
+{0} 닫기 · {1}	Close {0} · {1}
+자리 바꾸기	Swap sides
+크기 똑같이	Equal sizes
+탭 더하기	Add tab
+함께 볼 탭	Tab to view alongside
+분할	Split
+이 탭을 분할에서 빼기	Remove this tab from the split
+이 스페이스에 다른 탭이 없어요	There are no other tabs in this Space
+지금 새로고침	Refresh now
+라이브 폴더 설정	Live folder settings
+이 종류의 라이브 폴더는 PC 젠에서만 새 항목을 가져와요.	This kind of live folder only gets new items in Zen on your PC.
+폴더 이름 변경	Rename folder
+폴더 아이콘 변경	Change folder icon
+새 서브폴더	New subfolder
+폴더를 스페이스로 변환	Turn folder into Space
+폴더 해제	Ungroup folder
+폴더 삭제	Delete folder
+주요 뉴스	Top stories
+국내	U.S.
+세계	World
+경제	Business
+기술	Technology
+연예	Entertainment
+스포츠	Sports
+새 글이 폴더 안에 저절로 나타나요. PC 젠과 함께 맞춰져요	New posts appear in the folder on their own, and sync with Zen on your PC
+https:// 로 시작하는 RSS 주소	RSS address starting with https://
+보여줄 글	Posts to show
+5개	5
+10개	10
+25개	25
+만들기	Create
+저장	Save
+이름과 아이콘 변경	Change name and icon
+스페이스 잠금 풀기	Remove Space lock
+스페이스 로드 해제	Unload Space
+왼쪽으로 옮기기	Move left
+오른쪽으로 옮기기	Move right
+스페이스 삭제	Delete Space
+‘{0}’ 스페이스를 삭제할까요?	Delete the “{0}” Space?
+안에 있는 탭과 폴더도 모두 지워지고, 동기화하는 다른 기기에서도 지워져요. 되돌릴 수 없어요.	All tabs and folders in it are deleted too, including on your other synced devices. This can't be undone.
+삭제	Delete
+폴더 편집	Edit folder
+스페이스 편집	Edit Space
+스페이스 이름	Space name
+프로필	Profile
+기본	Default
+개인	Personal
+업무	Work
+은행	Banking
+쇼핑	Shopping
+새로 만들기	New
+새 탭	New tab
+글랜스로 열기	Open in Glance
+새 탭에서 열기	Open in new tab
+새 탭에서 열었어요	Opened in a new tab
+나눠 보기로 열기	Open in split view
+비밀 탭에서 열기	Open in secret tab
+링크 공유	Share link
+이미지 저장	Save image
+파일 저장	Save file
+이미지로 검색	Search with image
+이미지를 새 탭에서 열기	Open image in new tab
+없어요	None
+이전	Previous
+다음	Next
+닫기	Close
+모든 사이트 부스트	Boost for all sites
+부스트	Boost
+색	Color
+느낌	Look
+어둡게	Dark
+부드럽게	Soft
+흑백	Grayscale
+선명하게	Vivid
+글꼴	Font
+고딕	Sans
+명조	Serif
+고정폭	Mono
+손글씨	Handwriting
+크기 {0}%	Size {0}%
+케이스	Case
+그대로	As is
+날리기	Zap
+보기 싫은 부분 고르기	Pick parts to hide
+{0}개 되돌리기	Restore {0}
+모두 지우기	Clear all
+완료	Done
+글꼴과 배경	Font and background
+밝게	Light
+종이	Paper
+작게	Smaller
+크게	Larger
+읽기 모드 끝내기	Exit reader mode
+촘촘하게	Compact
+보통	Normal
+넉넉하게	Roomy
+버튼 배치	Button layout
+스크롤하면 숨기기	Hide on scroll
+페이지를 내릴 때 하단 바가 사라져요	The bottom bar disappears as you scroll down
+옆 탭으로 넘기기	Go to the next tab
+스페이스 바꾸기	Switch Space
+아무 일도 안 하기	Do nothing
+다른 기능 고르기	Choose another action
+탭 목록 열기	Open tab list
+주소 입력	Enter address
+주소창에 보이는 것	Shown in the address bar
+사이트 이름	Site name
+페이지 제목	Page title
+전체 주소	Full address
+화면	Display
+스페이스 테마	Space theme
+스페이스마다 색과 질감을 바꿔요. PC 젠에도 똑같이 보여요	Change each Space's color and texture. Zen on your PC shows the same
+모서리 둥글기	Corner roundness
+에센셜 한 줄에	Essentials per row
+알아서	Auto
+{0}개	{0}
+앱을 열 때	When the app opens
+마지막에 보던 탭	Last tab
+웹페이지	Web pages
+모든 페이지의 글꼴, 색, 크기를 한 번에 바꿔요	Change the font, colors and size of every page at once
+음량 버튼으로 넘기기	Turn pages with volume buttons
+음악이 나오지 않을 때, 음량 버튼으로 페이지를 넘겨요	Volume buttons scroll the page when no music is playing
+검색 엔진	Search engine
+직접 추가	Add your own
+{0} 지우기	Delete {0}
+검색 엔진 추가	Add search engine
+검색어가 들어갈 자리에 %s를 넣어 주세요	Put %s where the search words go
+이름 (예: 다음)	Name (e.g. Yahoo)
+엔소를 껐다 켜면 글꼴이 바뀌어요	Restart Enso to change the font
+TTF나 OTF 글꼴 파일을 골라 주세요	Choose a TTF or OTF font file
+웹페이지 글꼴	Web page font
+사이트가 정한 대로	Let each site decide
+글꼴 파일 넣기	Add a font file
+‘{0}’ 지우기	Delete “{0}”
+이 탭이 멈췄어요	This tab stopped
+다시 열기	Reopen
+검색	Search
+메모에 담기	Add to notes
+메모에 담았어요	Added to notes
+분할 화면 메뉴	Split view menu
+글랜스 닫기	Close Glance
+탭으로 열기	Open as tab
+한 손 모드 끄기	Exit one-handed mode
+엔소가 잠겨 있어요	Enso is locked
+잠금 해제	Unlock
+검색 또는 주소 입력	Search or enter address
+‘{0}’ 스페이스는 잠겨 있어요	The “{0}” Space is locked
+사용자 이름 없음	No username
+엄격	Strict
+표준	Standard
+끄기	Off
+쿠키와 사이트 데이터	Cookies and site data
+캐시된 파일	Cached files
+방문 기록	History
+개인 정보 및 보안	Privacy and security
+추적 방지	Tracking protection
+추적 방지 기능	Tracking protection
+엄격 · 추적기, 지문 추적, 추적용 주소까지 막아요	Strict · Blocks trackers, fingerprinting and tracking links
+표준 · 잘 알려진 추적기를 막아요	Standard · Blocks well-known trackers
+꺼짐	Off
+{0}개 막음	{0} blocked
+추적 거부 신호 보내기	Send a do-not-track signal
+내 정보를 팔거나 공유하지 말라고 사이트에 알려요	Tell sites not to sell or share your data
+사이트별 설정	Site settings
+권한을 정했거나 추적 방지를 끈 사이트	Sites with their own permissions or protection turned off
+연결	Connection
+HTTPS 전용 모드	HTTPS-only mode
+암호화되지 않은 사이트는 열기 전에 먼저 물어봐요	Ask before opening a site that isn't encrypted
+보안 DNS	Secure DNS
+폰 설정 따르기	Same as phone
+직접 입력	Enter your own
+보안 DNS 주소	Secure DNS address
+https://로 시작하는 주소를 넣어 주세요	Enter an address that starts with https://
+보안 DNS만 쓰기	Secure DNS only
+연결되지 않으면 폰의 DNS로 넘어가지 않고 멈춰요	Stop instead of falling back to the phone's DNS
+폰에 설치한 인증서 믿기	Trust certificates installed on this phone
+설치한 인증서가 없어요	No certificates installed
+ · 유니콘 프로처럼 HTTPS 광고까지 걸러 주는 앱과 함께 쓸 때 켜요	 · Turn on when you use an app that filters HTTPS ads, like Unicorn Pro
+팝업	Pop-ups
+새 창과 팝업	New windows and pop-ups
+다른 앱 열기	Open other apps
+페이지가 앱을 열지 못하게 막아요	Pages can't open apps
+페이지가 앱을 열려고 하면 먼저 물어봐요	Ask first when a page wants to open an app
+이 폰에서	On this phone
+앱 잠금	App lock
+앱을 열 때 지문이나 폰 비밀번호를 확인해요	Check your fingerprint or phone PIN when the app opens
+최근 앱 화면에서 가리기	Hide in recent apps
+앱을 전환할 때 보던 페이지가 보이지 않아요	The page isn't visible when you switch apps
+앱을 닫으면 지우기	Clear when the app closes
+지우지 않아요	Nothing is cleared
+방문 기록 보관	Keep history
+지우지 않고 계속 둬요	Kept until you clear it
+{0}일이 지나면 지워요	Cleared after {0} days
+계속	Forever
+7일	7 days
+30일	30 days
+90일	90 days
+인터넷 사용 기록 지우기	Clear browsing data
+쿠키를 지우면 사이트에서 로그아웃돼요	Clearing cookies signs you out of sites
+무엇을 지울까요?	What do you want to clear?
+전부	Everything
+지웠어요	Cleared
+비밀번호 저장	Save passwords
+로그인할 때 저장할지 물어봐요	Ask to save when you sign in
+폰의 비밀번호 앱	Phone's password app
+목록이 떴고, 아직 받은 로그인 정보는 없어요	Suggestions shown, no login received yet
+고른 뒤에 받은 로그인 정보가 없어요	No login received after you picked one
+로그인 정보를 받았어요	Login received
+로그인 칸을 채웠어요	Login filled
+로그인 정보는 받았지만 칸을 다 채우지 못했어요	Login received, but some fields are still empty
+{0}에 로그인 칸을 알려 주는 방식	How {0} sees login fields
+사이트 주소와 함께	With the site address
+일반 앱의 로그인 칸처럼	Like a regular app
+{0}에서 받은 로그인 정보가 없어서 방식을 바꿨어요. 다시 골라 보세요	No login came from {0}, so Enso switched to another way. Pick it again
+채우기 전에 확인	Confirm before filling
+저장한 비밀번호를 넣기 전에 지문을 확인해요	Check your fingerprint before filling a saved password
+비밀번호 확인	Confirm it's you
+저장한 비밀번호	Saved passwords
+카드와 주소	Cards and addresses
+카드 저장하고 채우기	Save and fill cards
+결제할 때 저장할지 물어보고, 다음에 넣어 줘요. 보안 코드는 저장하지 않아요	Ask to save when you pay, then fill it next time. The security code is never saved
+카드를 넣기 전에 확인	Confirm before filling a card
+지문이나 폰 비밀번호를 확인해요	Check your fingerprint or phone PIN
+카드 확인	Confirm it's you
+저장한 카드	Saved cards
+주소 저장하고 채우기	Save and fill addresses
+주문서에 이름, 전화번호, 주소를 한 번에 넣어요	Fill your name, phone and address in one tap
+저장한 주소	Saved addresses
+최근 앱에서 밀어서 닫은 뒤 다시 열 때 지워져 있어요. PC와 동기화한 탭은 그대로예요	After you swipe the app away in recent apps, this is cleared the next time you open it. Tabs synced with your PC stay
+저절로 뜨는 팝업 막기	Block pop-ups that open on their own
+새 창마다 물어보기	Ask for every new window
+모두 허용	Allow all
+위치	Location
+카메라	Camera
+알림	Notifications
+마이크	Microphone
+내 네트워크의 기기	Devices on your network
+차단	Block
+물어보기	Ask
+지문 추적	Fingerprinters
+몰래 채굴	Cryptominers
+소셜 추적	Social trackers
+광고 추적	Ad trackers
+추적 도구	Trackers
+연결이 안전해요	Connection is secure
+ · {0} 인증	 · Verified by {0}
+이 폰 안의 페이지예요	This page is on your phone
+연결이 암호화되지 않았어요. 비밀번호나 카드 번호를 넣지 마세요	This connection isn't encrypted. Don't enter passwords or card numbers
+이 사이트에서는 꺼져 있어요	Off for this site
+막은 것이 없어요	Nothing blocked
+개 막음	 blocked
+설정대로	Default
+자바스크립트	JavaScript
+끄면 팝업과 가림막이 줄지만, 안 되는 기능이 생겨요	Turning it off stops many pop-ups and overlays, but some features break
+쿠키와 사이트 데이터 지우기	Clear cookies and site data
+이 사이트에서 로그아웃돼요	You'll be signed out of this site
+{0}의 데이터를 지웠어요	Cleared data for {0}
+지우지 못했어요	Couldn't clear
+따로 정한 사이트가 없어요.\n주소창 옆 메뉴의 ‘사이트 정보’에서 정할 수 있어요.	No sites with their own settings.\nSet them in “Site info” from the menu next to the address bar.
+추적 방지를 끈 사이트	Tracking protection off
+다시 켜기	Turn back on
+권한	Permissions
+권한 지우기	Clear permissions
+영상 자동 재생 허용	Autoplay allowed
+엔소	Enso
+아직 저장한 비밀번호가 없어요.\n로그인할 때 저장하면 여기에 모여요.	No saved passwords yet.\nThey appear here when you save one while signing in.
+비밀번호 숨기기	Hide password
+비밀번호 보기	Show password
+비밀번호 복사	Copy password
+사용자 이름 복사	Copy username
+이 비밀번호를 지울까요?	Delete this password?
+PC와 동기화하고 있으면 PC에서도 지워져요	If you sync, it's deleted on your PC too
+기록	History
+북마크	Bookmarks
+다운로드	Downloads
+미디어	Media
+닫힌 탭	Closed tabs
+기록 지우기	Clear history
+방문 기록을 모두 지울까요?	Clear all history?
+이 폰의 기록이 지워지고, 동기화하는 다른 기기의 기록도 함께 지워질 수 있어요.	History on this phone is cleared, and it may also be cleared on your other synced devices.
+기록을 지웠어요	History cleared
+목록 비우기	Clear list
+오늘	Today
+어제	Yesterday
+M월 d일 EEEE	EEEE, MMM d
+yyyy년 M월 d일	MMM d, yyyy
+기록에서 찾기	Search history
+찾는 기록이 없어요	No matching history
+아직 방문한 곳이 없어요	You haven't visited anything yet
+이 기록 지우기	Delete from history
+북마크 도구 모음	Bookmarks toolbar
+북마크 메뉴	Bookmarks menu
+다른 북마크	Other bookmarks
+북마크에서 찾기	Search bookmarks
+위 폴더로	Up one folder
+찾는 북마크가 없어요	No matching bookmarks
+빈 폴더예요	This folder is empty
+아직 북마크가 없어요.\n다른 브라우저의 북마크는 설정에서 가져올 수 있어요.	No bookmarks yet.\nYou can import them from another browser in Settings.
+이름	Name
+폴더를 지울까요?	Delete folder?
+안에 있는 북마크도 함께 지워져요. 동기화하고 있으면 PC에서도 지워져요	Bookmarks inside are deleted too. If you sync, they're deleted on your PC as well
+받은 사진이나 동영상이 없어요	No downloaded photos or videos
+최근에 닫은 탭이 없어요	No recently closed tabs
+부스트가 없어요.\n페이지 메뉴의 ‘부스트’에서 만들 수 있어요.	No Boosts yet.\nCreate one with “Boost” in the page menu.
+탭 {0}개	{0} {0|tab|tabs}
+스페이스 메뉴	Space menu
+백업 파일을 저장했어요	Backup file saved
+백업을 불러왔어요	Backup restored
+엔소 백업 파일이 아니에요	This isn't an Enso backup file
+파일로 저장했어요	Saved to a file
+북마크 {0}개를 가져왔어요	Imported {0} {0|bookmark|bookmarks}
+이 파일에는 북마크가 없어요	This file has no bookmarks
+비밀번호 {0}개를 가져왔어요. 가져온 파일은 지워 주세요	Imported {0} {0|password|passwords}. Please delete the file you imported
+이 파일에는 비밀번호가 없어요	This file has no passwords
+한국어	한국어
+PC 젠과 동기화	Sync with Zen on PC
+다시 연결해 주세요	Please connect again
+연결 안 됨	Not connected
+기본 브라우저	Default browser
+다른 앱의 링크가 여기서 열려요	Links from other apps open here
+다른 앱의 링크를 여기서 열려면 켜 주세요	Turn on to open links from other apps here
+언어 (Language)	Language (언어)
+언어	Language
+언어를 바꿀까요?	Change the language?
+엔소가 한 번 다시 켜져요. 열어 둔 비밀 탭은 닫혀요	Enso restarts once. Open secret tabs will be closed
+바꾸기	Change
+번역	Translate
+저절로 번역할 언어, 인터넷 없이 번역하기	Languages to translate automatically, offline translation
+는 저절로 번역해요	 translated automatically
+영상 자동 재생, 글자 크기, 화면 필터	Autoplay, text size, screen filter
+앱을 닫아도 바로 받아요	Received instantly even when the app is closed
+사이트가 알림을 보내면 폰 알림으로 와요	Site notifications appear as phone notifications
+검색어 제안	Search suggestions
+입력하는 글자가 검색 엔진으로 보내져요	What you type is sent to your search engine
+광고 차단	Ad blocking
+uBlock Origin을 받는 중이에요	Downloading uBlock Origin
+받지 못했어요. 인터넷을 확인하고 다시 켜 주세요	Couldn't download. Check your internet connection and turn it on again
+광고와 추적을 막아요	Blocks ads and trackers
+확장 프로그램	Extensions
+백그라운드 재생	Background playback
+다른 앱을 쓰거나 화면을 꺼도 소리가 이어져요	Sound keeps playing in other apps and with the screen off
+앱을 나가거나 화면을 끄면 영상과 음악이 멈춰요	Sound stops when you leave Enso or turn off the screen
+주소에 따라 정해 둔 스페이스에서 열어요	Open addresses in the Space you choose
+다른 브라우저에서 옮겨 오기	Import from another browser
+브레이브, 크롬, 삼성 인터넷의 북마크와 비밀번호	Bookmarks and passwords from Brave, Chrome or Samsung Internet
+북마크와 비밀번호	Bookmarks and passwords
+북마크 가져오기 (HTML 파일)	Import bookmarks (HTML file)
+비밀번호 가져오기 (CSV 파일)	Import passwords (CSV file)
+북마크 내보내기	Export bookmarks
+북마크-{0}.html	bookmarks-{0}.html
+비밀번호 내보내기	Export passwords
+비밀번호를 파일로 내보낼까요?	Export passwords to a file?
+파일에는 비밀번호가 그대로 적혀요. 다 쓴 뒤에 꼭 지워 주세요	The file contains your passwords in plain text. Delete it when you're done
+내보내기	Export
+비밀번호-{0}.csv	passwords-{0}.csv
+백업 내보내기	Export backup
+스페이스, 탭, 폴더, 부스트, 설정을 파일로 저장해요	Save Spaces, tabs, folders, Boosts and settings to a file
+엔소-백업-{0}.json	enso-backup-{0}.json
+백업 불러오기	Restore backup
+자동 사본에서 되돌리기	Restore an automatic copy
+탭 목록을 하루에 한 번씩 14일 동안 남겨 둬요	A copy of your tabs is kept each day for 14 days
+아직 사본이 없어요. 내일부터 생겨요	No copies yet. The first one is made tomorrow
+언제로 되돌릴까요?	Which day do you want to go back to?
+탭 목록을 되돌렸어요	Tabs restored
+사본을 읽지 못했어요	Couldn't read the copy
+엔소 {0}	Enso {0}
+Gecko 엔진 · 오픈소스 정보 보기	Gecko engine · Open-source info
+오픈소스	Open source
+이 앱은 Mozilla의 GeckoView와 Android Components(MPL 2.0)를 써요. 색 계산은 Zen Browser(MPL 2.0), 아이콘은 Ionicons(MIT)에서 가져왔어요. 광고 차단은 uBlock Origin(GPL 3.0), 필터 목록은 EasyList(GPL 3.0)와 filterslists-KO(GPL 3.0)예요.\n\nZen Browser나 Mozilla가 만든 앱이 아니에요.	This app uses GeckoView and Android Components by Mozilla (MPL 2.0). Color math comes from Zen Browser (MPL 2.0) and icons from Ionicons (MIT). Ad blocking is by uBlock Origin (GPL 3.0), with filter lists from EasyList (GPL 3.0) and filterslists-KO (GPL 3.0).\n\nThis app isn't made by Zen Browser or Mozilla.
+확인	OK
+규칙 추가	Add rule
+‘주소에 naver.com이 있으면 개인 스페이스에서 열기’처럼\n규칙을 만들 수 있어요. 오른쪽 위 +를 눌러 보세요.	Make rules like “open addresses containing naver.com in my Personal Space”.\nTap + at the top right to start.
+정규식	Regular expression
+예: naver.com	e.g. example.com
+포함	Contains
+같음	Equals
+주소가 어떻게 맞으면 될까요?	How should the address match?
+스페이스 고르기	Choose Space
+여기서 열기	Open in
+규칙 지우기	Delete rule
+PC의 젠과 이어지는 내 브라우저예요.\n스페이스, 에센셜, 폴더를 그대로 가져와요.	Your own browser, connected to Zen on your PC.\nIt brings your Spaces, Essentials and folders with it.
+PC 젠과 연결하기	Connect to Zen on PC
+먼저 둘러볼게요	Look around first
+‘{0}’을 설치하지 못했어요	Couldn't install “{0}”
+확장 {0}개를 설치했어요	Installed {0} {0|extension|extensions}
+{0}은 폰에 설치되지 않아요	{0} can't be installed on phones
+PC용이라 폰에서는 일부만 되거나 안 될 수 있어요	Made for PC, so it may only partly work on a phone
+설치 중	Installing
+설치	Install
+상점에 연결하지 못했어요.\n인터넷 연결을 확인해 주세요.	Couldn't reach the store.\nCheck your internet connection.
+찾는 확장이 없어요	No matching extensions
+PC 젠의 확장	Extensions in Zen on PC
+PC 젠의 설정 → 동기화에서 ‘부가 기능’을 켜면 여기에 나와요	Turn on “Add-ons” in Zen on your PC under Settings → Sync to see them here
+확장 상점에 연결하지 못했어요. 인터넷 연결을 확인해 주세요	Couldn't reach the extension store. Check your internet connection
+PC의 확장 목록을 불러오고 있어요	Loading the list from your PC
+PC 젠에 설치한 확장이 없어요	Zen on your PC has no extensions
+PC에서 쓰는 확장 {0}개를 모두 갖췄어요	You have all {0} {0|extension|extensions} from your PC
+. {0}개는 상점에 없어서 가져올 수 없어요	. {0} {0|isn't|aren't} in the store, so {0|it|they} can't be added
+다시 시도	Try again
+설치하는 중	Installing
+모두 설치	Install all
+확장 {0}개를 설치할까요?	Install {0} {0|extension|extensions}?
+\n\nPC에서와 같은 권한을 받아요. 그중에는 방문하는 페이지를 읽거나 바꾸는 것도 있을 수 있어요.	\n\nThey get the same permissions as on your PC. Some may read or change the pages you visit.
+설치함	Installed
+버전 {0}	Version {0}
+확장 설정	Extension settings
+비밀 탭에서 끄기	Turn off in secret tabs
+비밀 탭에서도 쓰기	Use in secret tabs too
+‘{0}’을 지웠어요	Removed “{0}”
+바꾸지 못했어요	Couldn't change it
+확장 상점에 연결하지 못했어요.\n인터넷 연결을 확인해 주세요.	Couldn't reach the extension store.\nCheck your internet connection.
+사이드바 숨기기	Hide sidebar
+앞으로	Forward
+불러오기 멈추기	Stop loading
+새로고침	Reload
+주소창	Address bar
+안전하지 않음	Not secure
+사이트 정보	Site info
+페이지 메뉴	Page menu
+비밀 탭	Secret tabs
+비밀 탭 모두 닫기	Close all secret tabs
+다음 곡	Next track
+소리 켜기	Unmute
+소리 끄기	Mute
+나눠 보기	Split view
+색 없음	No color
+눌러서 색을 고르세요	Tap to pick a color
+한 색	One color
+두 색	Two colors
+세 색	Three colors
+밝기	Brightness
+진하기	Opacity
+질감	Texture
+언어 목록을 아직 받지 못했어요	The language list hasn't loaded yet
+어떤 언어로 읽을까요	Which language do you want to read in?
+번역은 폰 안에서 하고, 페이지의 글을 밖으로 보내지 않아요	Translation runs on your phone. Page text is never sent out
+저절로 번역할 언어	Always translate
+빼기	Remove
+언어 추가	Add language
+추가한 언어의 페이지는 열자마자 번역돼요	Pages in these languages are translated as soon as they open
+번역을 권하지 않을 언어	Never offer to translate
+원래 읽을 수 있는 언어를 넣어 두세요	Add the languages you already read
+번역하지 않을 사이트	Sites that are never translated
+인터넷 없이 번역하기	Offline translation
+언어 목록을 받는 중이에요	Loading the language list
+받아 뒀어요	Downloaded
+받는 중이에요	Downloading
+지우는 중이에요	Deleting
+메뉴	Menu
+닫은 탭 열기	Reopen closed tab
+북마크 추가	Add bookmark
+북마크에 추가했어요	Bookmark added
+북마크에서 지웠어요	Bookmark removed
+읽기 모드	Reader mode
+이 페이지는 읽기 모드로 볼 수 없어요	Reader mode isn't available for this page
+소리내어 읽기	Read aloud
+이미지 모아 보기	View all images
+큰 이미지가 없어요	There are no large images
+비밀 탭은 나눠 볼 수 없어요	Secret tabs can't be split
+비밀 탭은 고정할 수 없어요	Secret tabs can't be pinned
+탭을 고정했어요	Tab pinned
+에센셜	Essentials
+비밀 탭은 넣을 수 없어요	Secret tabs can't be added
+에센셜에 추가했어요	Added to Essentials
+PC 버전	Desktop site
+어두운 페이지	Dark page
+화면 켜 두기	Keep screen on
+화면이 저절로 꺼지지 않아요	The screen won't turn off on its own
+원래대로 화면이 꺼져요	The screen turns off as usual
+전체 캡처	Full screenshot
+PDF로 저장	Save as PDF
+페이지 저장	Save page
+페이지를 저장하고 있어요	Saving the page
+이 페이지는 저장할 수 없어요	This page can't be saved
+저장했어요. 다운로드 목록에서 인터넷 없이 볼 수 있어요	Saved. Open it offline from Downloads
+인쇄	Print
+메모	Notes
+내 주소 넣기	Fill my address
+주소를 넣을 칸을 찾지 못했어요	Couldn't find anywhere to put an address
+어느 주소를 넣을까요?	Which address?
+가리는 창 치우기	Remove overlays
+가리는 창이 없어요	There are no overlays
+{0}개를 치웠어요	Removed {0} {0|overlay|overlays}
+맨 위로	Go to top
+맨 아래로	Go to bottom
+자바스크립트 끄기	Turn off JavaScript
+이미지 끄기	Turn off images
+한 손 모드	One-handed mode
+파일 열기	Open file
+홈 화면에 추가	Add to home screen
+페이지 소스	Page source
+화면이 따로 없어요	No separate view
+카드	Card
+카드 추가	Add card
+아직 저장한 카드가 없어요.\n위의 + 버튼으로 추가할 수 있어요.	No saved cards yet.\nTap + above to add one.
+카드 번호를 다시 확인해 주세요	Check the card number again
+유효 기간을 월/년 네 자리로 넣어 주세요	Enter the expiry date as month and year, 4 digits
+유효 기간이 지난 카드예요	This card has expired
+카드를 저장했어요	Card saved
+카드 번호	Card number
+유효 기간	Expiry date
+월/년	MM/YY
+카드에 적힌 이름	Name on card
+보안 코드(CVC)는 저장하지 않아요. 결제할 때 직접 넣어 주세요.	The security code (CVC) is never saved. Enter it yourself when you pay.
+이 카드를 지울까요?	Delete this card?
+주소 추가	Add address
+아직 저장한 주소가 없어요.\n위의 + 버튼으로 추가할 수 있어요.	No saved addresses yet.\nTap + above to add one.
+이름 없음	No name
+이름이나 주소를 넣어 주세요	Enter a name or an address
+주소를 저장했어요	Address saved
+주소	Address
+홍길동	Jane Doe
+전화번호	Phone number
+우편번호	Postal code
+서울특별시 강남구 테헤란로 123	123 Main Street
+상세 주소	Apt, unit, floor
+4층 401호	Apt 4
+도시	City
+시·도	State or province
+이메일	Email
+나라	Country
+이 주소를 지울까요?	Delete this address?
+이 폰 안에서 번역해요. 페이지의 글을 밖으로 보내지 않아요	Translated on this phone. Page text is never sent out
+언어 고르기	Choose language
+어떤 언어에서	From
+어떤 언어로	To
+이 폰에서는 번역을 쓸 수 없어요	Translation isn't available on this phone
+번역이 오래 걸려요. 다시 해 볼까요?	Translation is taking a while. Try again?
+이 언어는 번역할 수 없어요	This language can't be translated
+번역하지 못했어요. 인터넷에 연결되어 있는지 확인해 주세요	Couldn't translate. Check your internet connection
+번역하고 있어요. 처음 쓰는 언어는 자료를 받느라 조금 걸려요	Translating. The first time takes a bit longer while the language downloads
+원문 보기	Show original
+번역하는 중	Translating
+다시 번역	Translate again
+번역하기	Translate
+{0}는 항상 번역	Always translate {0}
+이 사이트는 번역하지 않기	Never translate this site
+구글 번역으로 보기	View with Google Translate
+이 페이지의 주소를 구글에 보내요	Sends this page's address to Google
+번역 설정	Translation settings
+배	×
+멈춤	Pause
+반복	Loop
+동영상을 찾고 있어요	Looking for videos
+유튜브 영상은 저장할 수 없어요	YouTube videos can't be saved
+저장할 수 있는 동영상이 없어요. 한 번 재생한 뒤에 다시 열어 보세요	There are no videos to save. Play it once, then open this again
+스트리밍 영상	Streaming video
+다른 앱으로 재생	Play in another app
+밝기 {0}%	Brightness {0}%
+소리 {0}%	Volume {0}%
++10초	+10 s
+−10초	−10 s
+ZIP 파일을 만들고 있어요	Creating a ZIP file
+이미지 {0}장을 ZIP으로 저장했어요	Saved {0} {0|image|images} as a ZIP
+이미지 {0}장을 저장했어요	Saved {0} {0|image|images}
+{0}장 중 {1}장을 저장했어요	Saved {1} of {0} images
+이미지 {0}장	{0} {0|image|images}
+{0}장 고름	{0} selected
+모두 저장	Save all
+한 장씩 저장	Save one by one
+ZIP 파일 하나로 저장	Save as one ZIP file
+고르기 취소	Cancel selection
+고르기	Select
+불러오는 중	Loading
+적어 두거나, 자주 쓰는 문장을 넣어 두세요	Jot something down, or keep phrases you use often
+담기	Add
+고치기	Edit
+페이지 입력칸에 넣기	Insert into page
+먼저 페이지의 입력칸을 눌러 주세요	Tap a text field on the page first
+복사	Copy
+적었던 페이지 열기	Open the page it came from
+메모를 지웠어요	Note deleted
+이전 문단	Previous paragraph
+읽기	Read
+다음 문단	Next paragraph
+읽는 빠르기	Reading speed
+그만 읽기	Stop reading
+밤에 눈이 덜 부시게 해요	Easier on your eyes at night
+따뜻한 색	Warm colors
+필터 끄기	Turn off
+웹페이지 글자 크기	Web page text size
+가나다라 Abc 123	The quick fox 123
+가	A
+아직 설치한 확장이 없어요	No extensions installed yet
+확장 찾아보기	Browse extensions
+확장 관리	Manage extensions
+젠	Zen
+탭 목록 잠깐 보기	Peek at the tab list
+다음 스페이스	Next Space
+이전 스페이스	Previous Space
+좌우로 나눠 보기	Split side by side
+위아래로 나눠 보기	Split top and bottom
+격자로 나눠 보기	Split in a grid
+함께 볼 탭 고르기	Choose a tab to split with
+탭 고정하고 풀기	Pin or unpin tab
+탭 고정을 풀었어요	Tab unpinned
+고정 안 한 탭 모두 닫기	Close all unpinned tabs
+마크다운으로 주소 복사	Copy URL as Markdown
+글랜스를 탭으로 열기	Open Glance as a tab
+탭	Tabs
+닫은 탭 다시 열기	Reopen closed tab
+다음 탭	Next tab
+이전 탭	Previous tab
+페이지	Page
+저장된 것 없이 새로고침	Reload without cache
+스페이스 첫 화면	Space home
+다음 찾기	Find next
+이전 찾기	Find previous
+크게 보기	Zoom in
+작게 보기	Zoom out
+원래 크기로 보기	Actual size
+소리 끄고 켜기	Mute or unmute
+스페이스 1~10으로 가기	Go to Space 1–10
+탭 1~8로 가기	Go to tab 1–8
+마지막 탭으로 가기	Go to last tab
+소리 나는 영상이 없어요	Nothing is playing on this page
+다른 기능에 단축키 붙이기	Add a shortcut
+어떤 기능에 붙일까요?	Add a shortcut to…
+내가 붙인 것	Added by you
+글을 쓰거나 번호로 옮겨 다닐 때 필요한 키라서 쓸 수 없어요	This key is needed for typing or switching by number
+지금은 ‘{0}’의 키예요. 저장하면 여기로 옮겨 와요	Used by “{0}”. Saving moves it here
+처음 키로 되돌리기	Restore default
+단축키 없애기	Remove shortcut
+비트워든	Bitwarden
+로그인을 맡고 있어요	Handles your sign-ins
+로그인과 패스키를 맡기는 걸 권장해요	Recommended for sign-ins and passkeys
+비밀번호는 비트워든이 맡아요	Bitwarden handles your passwords
+비밀번호는 비트워든에 맡기는 걸 권장해요	We recommend keeping your passwords in Bitwarden
+켜기	Turn on
+로그인 정보와 패스키를 안전하게 맡아 주는 앱이에요	An app that keeps your sign-ins and passkeys safe
+비트워든 설치	Install Bitwarden
+로그인 칸 채우기 켜기	Turn on filling sign-in fields
+패스키 켜기	Turn on passkeys
+비트워든을 먼저 설치해 주세요	Install Bitwarden first
+폰 설정을 열지 못했어요	Couldn’t open phone settings
+패스키를 처음 쓸 때 비트워든이 엔소를 믿을지 물어보면 ‘신뢰’를 눌러 주세요	The first time you use a passkey, Bitwarden may ask whether to trust Enso. Tap “Trust”
+화면 채우기	Page area
+시계 아래부터	Below clock
+시계 뒤까지	Behind clock
+꽉 채우기	Full screen
+시계와 배터리가 있는 줄은 비워 둬요	The line with the clock and battery stays free
+페이지가 시계 뒤로 이어져요. 맨 위에 붙은 버튼은 시계와 겹칠 수 있어요	Pages continue behind the clock. Buttons at the very top may overlap it
+시계를 숨기고 끝까지 써요. 위에서 쓸어내리면 시계가 잠깐 보여요	Hides the clock and uses the whole screen. Swipe down from the top to see it briefly
+하단 바와 메뉴	Bottom bar and menu
+모양	Style
+옆으로 쓸 때	Swipe sideways
+위로 쓸 때	Swipe up
+글자와 모양	Text and style
+동작	Behavior
+화면 꽉 채우기	Full screen
+단축키	Shortcuts
+PC 젠과 같은 키예요. 연결한 키보드, 덱스, 원핸드 오퍼레이션 같은 제스처 앱에서 보낸 키를 모두 받아요. 누르면 바꿀 수 있어요	Same keys as Zen on your PC. They work from a connected keyboard, DeX, or gesture apps such as One Hand Operation +. Tap one to change it
+글자	Letters
+숫자와 기호	Numbers and symbols
+기능	Other
+저장을 누르면 바뀌어요	Tap Save to change it
+아래에서 고르거나, 키보드나 제스처로 눌러 보세요	Pick below, or press it with a keyboard or gesture
+모양과 조작	Look and controls
+화면 채우기, 밝기, 테마	Page area, brightness, theme
+버튼 배치, 메뉴 편집, 쓸기	Buttons, menu, swipes
+키보드와 제스처 앱에서 쓰는 키	Keys for keyboards and gesture apps
+웹	Web
+광고 차단, 확장 프로그램, 글꼴	Ad blocking, extensions, fonts
+보안	Security
+로그인과 자동 입력	Sign-in and autofill
+비트워든, 비밀번호, 카드, 주소	Bitwarden, passwords, cards, addresses
+추적 방지, 앱 잠금, 기록 지우기	Tracking protection, app lock, clear history
+그 밖에	More
+일반	General
+기본 브라우저, 언어, 새 탭	Default browser, language, new tab
+백업과 옮겨 오기	Backup and import
+북마크와 비밀번호 가져오기, 되돌리기	Import bookmarks and passwords, restore
+비밀번호 앱	Password app
+채우고 바로 로그인	Sign in after filling
+고른 뒤에 로그인 버튼이나 다음 버튼까지 눌러 줘요	After you pick one, also presses the Sign in or Next button
+엔소에 저장	Saved in Enso
+다 받으면 바로 보여 줄게요	It will open when the download finishes
+광고·추적 막기	Block ads and trackers
+광고와 추적을 막아요. 가볍고 가장 많이 써요	Blocks ads and trackers. Light and the most popular
+쿠키 동의 창을 대신 처리해요	Answers cookie pop-ups for you
+주소에 붙은 추적 꼬리표를 떼어 내요	Removes tracking tags from links
+여러 사이트에서 따라다니는 추적기를 막아요	Blocks trackers that follow you across sites
+유튜브	YouTube
+영상 속 협찬 부분을 건너뛰어요	Skips sponsored parts of videos
+추천 영상과 쇼츠, 댓글을 숨겨요	Hides recommendations, Shorts and comments
+늘 정해 둔 화질로 재생해요	Always plays in the quality you choose
+보고 싶지 않은 부분을 골라서 꺼요	Turns off the parts you don't want to see
+편하게 보기	Easier browsing
+모든 사이트를 어두운 색으로 봐요	Shows every site in dark colors
+구글 검색을 크롬에서와 같은 모습으로 봐요	Shows Google Search the way Chrome does
+이미지로 비슷한 이미지를 찾아요	Finds similar images from an image
+정해 둔 시간에는 고른 사이트를 막아요	Blocks the sites you pick at set times
+폰에서는 비밀번호 앱이 로그인 칸을 채워요	On a phone, your password app fills in logins
+엔소에 들어 있는 번역을 쓰면 돼요	Use the translation built into Enso
+메뉴의 ‘동영상’에서 영상을 받을 수 있어요	You can download videos from “Video” in the menu
+메뉴의 ‘전체 캡처’로 찍을 수 있어요	Use “Full page capture” in the menu
+스페이스마다 로그인을 따로 둘 수 있어요	Each space can keep its own logins
+탭을 복제했어요	Tab duplicated
+폰에 맞는 확장을 골라 두었어요	Hand-picked extensions that work on phones
+당겨서 새로고침	Pull to refresh
+페이지 맨 위에서 아래로 당기면 새로고침해요	Pull down at the top of a page to reload it
+PIP 재생	Picture-in-picture
+영상 옆 버튼을 누르거나 다른 탭으로 가면 작은 창으로 이어 봐요	Tap the button on a video, or switch tabs, to keep it in a small window
+PIP로 보기	Watch in picture-in-picture
+원래 자리로 되돌리기	Put back in the page
+작은 창으로 보는 중	Playing in picture-in-picture
+영상과 소리	Video and sound
+탭 복제	Duplicate tab
+원래 탭으로 돌아가기	Back to the original tab
+작은 창 닫기	Close the mini window
+번역을 준비하지 못했어요. 엔소를 껐다가 다시 켜 주세요	Translation isn't ready. Please restart Enso
+어떤 언어인지 모르겠어요. 위에서 골라 주세요	Couldn't tell the language. Please pick it above
+이 폰 안에서 번역해요. 고른 글을 밖으로 보내지 않아요	Translated on this phone. The text never leaves it
+PDF에서 찾기	Find in PDF
+더 보기	More
+폰에 저장	Save to phone
+PC용이에요. 폰에서는 ‘{0}’을 추천해요	Made for PC. On a phone, try “{0}”
+대신 ‘{0}’ 설치	Install “{0}” instead
+그래도 이걸 설치	Install this anyway
+폰에서 되는 확장 찾기	Find extensions for phones
+PC용 확장도 함께 찾기	Include extensions made for PC
+폰에서는 일부만 되거나 안 될 수 있어요	They may work only partly, or not at all, on a phone
+확장을 불러오고 있어요	Loading extensions
+폰에서 되는 확장 더 보기	More extensions for phones
+모질라가 직접 살펴보고 추천하는 확장이에요	Reviewed and recommended by Mozilla
+모질라 추천	Recommended by Mozilla
+PC 젠과 연결하면 PC에서 쓰던 확장 가운데 폰에서도 되는 것을 한 번에 설치할 수 있어요	Connect to Zen on your PC to install the extensions you use there that also work on phones
+폰에서도 되는 확장은 모두 갖췄어요. 아래는 PC용이에요	You have every one that works on phones. The ones below are made for PC
+폰에서도 되는 확장이 {0}개 있어요	{0} of them {0|works|work} on phones too
+폰에 있는 파일 열기	Open a file on this phone
+받기만 하기	Just download
+받아서 보기	Download and open
+폴더를 고를 수 없어요	Can’t choose a folder
+이 폴더에는 저장할 수 없어요	Can’t save to this folder
+비밀 탭 잠금 해제	Unlock secret tabs
+저장 공간	Storage
+고른 폴더	Chosen folder
+확장 프로그램이 멈췄어요. 엔소를 껐다 켜 주세요	Extensions stopped. Please restart Enso
+확대하면 글줄 맞추기	Fit text when zooming
+두 손가락으로 키우면 글이 화면 폭에 맞게 다시 흘러요	Pinch to zoom and the text rewraps to fit the screen
+비밀 탭이 잠겨 있어요	Secret tabs are locked
+받을 폴더	Download folder
+폰의 다운로드 폴더	The phone’s Downloads folder
+고른 폴더를 찾을 수 없어서 폰의 다운로드 폴더에 받아요	The chosen folder is missing, so files go to Downloads
+다른 폴더 고르기	Choose another folder
+엔소가 한 번 다시 켜져요	Enso will restart once
+비밀 탭 유지 (사이트 로그인은 풀려요)	Keep secret tabs (sites sign you out)
+비밀 탭 잠그기	Lock secret tabs
+엔소를 나갔다 오면 지문이나 폰 비밀번호로 열어요	Use your fingerprint or phone PIN after leaving Enso
+엔소를 완전히 종료하면	When Enso is fully closed
+검색할 때 기록 보이기	Show history when searching
+전에 검색한 말과 본 페이지가 검색창에 나와요	Includes past searches and visited pages
+바로 검색창	Search box
+고정한 사이트 보기	Pinned sites
+새 탭을 누르면	New tab opens
+고정한 사이트가 여기에 모여요	Your pinned sites appear here
+탭 목록에서 탭을 길게 눌러 고정해 보세요	Long-press a tab in the tab list to pin it
+링크를 찾지 못했어요	No link found
+Link Library에 저장했어요	Saved to Link Library
+이미 저장한 링크예요	Already in your Link Library
+저장하지 못했어요. 다시 해 주세요	Couldn't save. Please try again
+아직 스크랩한 링크가 없어요.\n다른 앱에서는 공유 버튼에서 엔소를,\n엔소에서는 메뉴의 ‘스크랩’을 눌러 보세요.	No saved links yet.\nTap Share in any app and pick Enso,\nor tap Save link in the Enso menu.
+스크랩에서 찾기	Search saved links
+찾는 링크가 없어요	No matching links
+링크 메뉴	Link menu
+스크랩에서 지웠어요	Removed from Link Library
+스크랩	Save link
+링크 스크랩	Save link to library
+가볍게	Light
+꼼꼼하게	Thorough
+막는 방법	How to block
+엔소가 바로 막아요. 빠르고 메모리를 적게 써요	Enso blocks them itself. Fast and light on memory
+uBlock Origin이 유튜브 광고처럼 까다로운 것까지 막아요	uBlock Origin also blocks tricky ones like YouTube ads
+필터	Filters
+광고	Ads
+추적	Trackers
+한국 사이트	Korean sites
+쿠키 동의 창	Cookie banners
+필터 지우기	Remove filter
+필터 추가	Add filter
+필터 목록 주소	Filter list address
+필터 목록을 찾지 못했어요. 주소를 확인해 주세요	Couldn't find a filter list. Check the address
+필터 업데이트	Update filters
+받는 중이에요	Downloading
+일부를 받지 못했어요. 눌러서 다시 받아요	Some couldn't be downloaded. Tap to try again
+{0}에 받았어요 · 규칙 {1}개	Updated {0} · {1} rules
+광고와 추적 차단	Ad and tracker blocking
+PDF와 텍스트 파일을 열 수 있어요	You can open PDFs and text files
+PDF와 텍스트를 볼 수 있어요	View PDFs and text
+크기 바꾸기	Resize

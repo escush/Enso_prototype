@@ -1,0 +1,15 @@
+# 폰이 앱을 깐 뒤에 미리 번역해 둘 코드. 자주 도는 것만 적어요. 엔진(C++)은 원래 빨라서 여기 없어요.
+HSPLcom/timmnery/enso/**->**(**)**
+Lcom/timmnery/enso/**;
+HSPLmozilla/components/lib/state/**->**(**)**
+HSPLmozilla/components/browser/state/**->**(**)**
+HSPLmozilla/components/browser/engine/gecko/**->**(**)**
+HSPLmozilla/components/browser/icons/**->**(**)**
+HSPLmozilla/components/concept/engine/**->**(**)**
+HSPLmozilla/components/support/base/**->**(**)**
+HSPLorg/mozilla/geckoview/GeckoView**->**(**)**
+HSPLorg/mozilla/geckoview/GeckoSession**->**(**)**
+HSPLorg/mozilla/geckoview/PanZoomController**->**(**)**
+HSPLorg/mozilla/gecko/EventDispatcher**->**(**)**
+HSPLorg/mozilla/gecko/util/GeckoBundle**->**(**)**
+HSPLkotlinx/coroutines/flow/**->**(**)**

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 2,
+  "name": "Enso",
+  "version": "2.13",
+  "browser_specific_settings": { "gecko": { "id": "side@enso" } },
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_start", "match_about_blank": true },
+    { "matches": ["http://*/*", "https://*/*"], "js": ["tools.js", "login.js"], "run_at": "document_idle", "all_frames": true, "match_about_blank": true }
+  ],
+  "permissions": ["nativeMessaging", "geckoViewAddons", "nativeMessagingFromContent", "tabs", "webRequest", "webRequestBlocking", "<all_urls>"]
+}
