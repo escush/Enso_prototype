@@ -6,6 +6,10 @@ PC의 [젠 브라우저](https://zen-browser.app)와 동기화되는 안드로�
 
 > 젠 브라우저나 모질라가 만든 앱이 아니에요. / Unofficial. Not affiliated with Zen Browser or Mozilla.
 
+| 스페이스 | 글랜스 | 작은 영상 창 | 분할 화면 |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/spaces.webp" width="137" alt="아래에서 올라온 스페이스와 고정 탭 (Spaces and pinned tabs)"> | <img src="docs/glance.webp" width="137" alt="보던 페이지 위에 링크를 겹쳐 보기 (Glance)"> | <img src="docs/pip.webp" width="137" alt="페이지 위에 떠 있는 영상 (Floating video)"> | <img src="docs/split.webp" width="293" alt="펼친 폴드에서 두 페이지를 나란히 보기 (Split view)"> |
+
 ## 할 수 있는 것
 
 - **젠에서 이어받은 것:** 스페이스, 에센셜과 고정 탭, 폴더, 분할 화면, 글랜스, 부스트, 컴팩트 모드, 젠과 같은 단축키
