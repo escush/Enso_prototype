@@ -1,68 +1,89 @@
-# 엔소 / Enso
+# Enso
 
-PC의 [젠 브라우저](https://zen-browser.app)와 동기화되는 안드로이드 브라우저예요. 엔진은 파이어폭스와 같은 Gecko예요.
+English | [한국어](README.ko.md)
 
-*Enso is an Android browser that syncs with Zen Browser on your PC. It runs on Gecko, the engine behind Firefox. The app is in Korean and English.*
+Enso is an Android browser that syncs with [Zen Browser](https://zen-browser.app) on your PC. It runs on Gecko, the engine behind Firefox. The app is available in English and Korean.
 
-> 젠 브라우저나 모질라가 만든 앱이 아니에요. / Unofficial. Not affiliated with Zen Browser or Mozilla.
+**[Download the latest version](https://github.com/escush/Enso_prototype/releases/latest)** or visit [enso.timmnery.com](https://enso.timmnery.com).
 
-| 스페이스 | 글랜스 | 작은 영상 창 | 분할 화면 |
+> Unofficial. Enso isn't made by or affiliated with Zen Browser or Mozilla.
+
+| Spaces | Glance | Floating video | Split view |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/spaces.webp" width="137" alt="아래에서 올라온 스페이스와 고정 탭 (Spaces and pinned tabs)"> | <img src="docs/glance.webp" width="137" alt="보던 페이지 위에 링크를 겹쳐 보기 (Glance)"> | <img src="docs/pip.webp" width="137" alt="페이지 위에 떠 있는 영상 (Floating video)"> | <img src="docs/split.webp" width="293" alt="펼친 폴드에서 두 페이지를 나란히 보기 (Split view)"> |
+| <img src="docs/spaces.webp" width="137" alt="Spaces and pinned tabs in a panel that slides up from the bottom"> | <img src="docs/glance.webp" width="137" alt="A link opened in Glance on top of the current page"> | <img src="docs/pip.webp" width="137" alt="A small video floating over a page"> | <img src="docs/split.webp" width="293" alt="Two pages side by side on an unfolded Galaxy Z Fold"> |
 
-## 할 수 있는 것
+## Features
 
-- **젠에서 이어받은 것:** 스페이스, 에센셜과 고정 탭, 폴더, 분할 화면, 글랜스, 부스트, 컴팩트 모드, 젠과 같은 단축키
-- **PC 젠과 동기화:** 탭과 스페이스, 설정, 북마크, 비밀번호, Link Library(링크 스크랩). 폰에서만 쓰는 모바일 스페이스도 PC 젠에서 볼 수 있어요
-- **보안:** 비밀 탭과 지문 잠금, 추적 방지, 앱 잠금, 비트워든 로그인과 패스키
-- **폴더블:** 접으면 모바일 화면, 펼치면 PC 화면. 반쯤 접으면 영상은 위, 조작은 아래
-- **영상:** 크게 보며 조작하는 플레이어, 영상 받기(유튜브는 안 돼요), 크롬캐스트로 TV에서 보기
-- **웹앱:** 자주 쓰는 사이트를 홈 화면에 놓고 앱처럼 쓰기
-- **꾸미기:** 시작 페이지, 폰 배경화면에서 뽑은 색, 어두운 페이지, 글꼴과 크기, 화면마다 다른 버튼 배치
-- **편의:** 기본으로 켜진 광고 차단, 번역, PDF 보기, 크기를 바꿀 수 있는 작은 영상 창, 확장 프로그램
+- **From Zen:** Spaces, Essentials, pinned tabs, folders, split view, Glance, Boosts, compact mode and Zen's keyboard shortcuts
+- **Sync with Zen on your PC:** tabs and Spaces, settings, bookmarks, passwords and Link Library (saved links). The mobile space, for tabs you use on your phone, shows up in Zen too
+- **Security:** secret tabs with a fingerprint lock, tracking protection, app lock, and Bitwarden for logins and passkeys
+- **Foldables:** a phone layout when folded and a desktop layout when unfolded. Half-folded, the video sits on top and the controls below
+- **Video:** a larger player, video downloads (not YouTube) and Chromecast
+- **Web apps:** put a site on your home screen and use it like an app
+- **Customization:** start page, wallpaper colors, dark pages, fonts and sizes, and separate button layouts for each screen
+- **Also included:** ad blocking on by default, extensions, translation, a PDF viewer and a floating video you can resize
 
-## 필요한 폰
+## Install
 
-안드로이드 8.0 이상, 64비트(arm64) 폰이에요. 오래된 32비트 폰용은 `-Pabi=armeabi-v7a`를 붙여 직접 만들 수 있어요.
+You need a 64-bit (arm64) phone with Android 8.0 or later.
 
-## 소스 구성
+1. On your phone, download the APK from [Releases](https://github.com/escush/Enso_prototype/releases/latest).
+2. Open the file and install it. If Android asks, allow your browser or file app to install apps.
 
-| 폴더 | 내용 |
-|---|---|
-| `app/` | 화면과 기능 |
-| `core/` | 젠 동기화 (기록 형식, 암호화, 충돌 처리) |
-| `tools/` | 영어 번역 점검, 설치 파일 마무리 |
+Enso doesn't tell you about new versions. To get an email or notification from GitHub, choose **Watch → Custom → Releases** at the top of this page. Installing a new version over the old one keeps your tabs and settings.
 
-## 설치 파일 만들기
+For an older 32-bit phone, you can build Enso yourself with `-Pabi=armeabi-v7a`.
 
-JDK 21, 안드로이드 SDK 37.2, Gradle 9.9.1이 필요해요.
+## Connect to Zen
+
+Enso changes the same synced data that Zen uses, so back up your Zen profile first.
+
+1. On your PC, open Zen and go to **Settings → Sync**. Sign in to your Mozilla account, or create one for free.
+2. Click **Connect another device**. A QR code appears.
+3. In Enso, open **Settings → General → Sync with Zen on PC** and scan the code.
+4. Confirm once on the PC and once on the phone.
+
+The first sync brings over your list from Zen. Tabs that were already on your phone move to the mobile space. After that, changes sync both ways. To see your unpinned tabs on both devices as well, turn on **Sync unpinned tabs too**.
+
+## Security and privacy
+
+Enso has no servers of its own and sends no usage data, crash reports or advertising IDs. Synced data is encrypted on your phone before it goes to Mozilla's servers. [SECURITY.md](SECURITY.md) covers the engine version, how to verify the installer and how to report a security issue.
+
+## Report a bug
+
+[Open an issue](https://github.com/escush/Enso_prototype/issues) in English or Korean. Please include your phone model, Android version and Enso version.
+
+## Build from source
+
+You need JDK 21, Android SDK 37.2 and Gradle 9.9.1. The repository doesn't include a Gradle wrapper.
 
 ```bash
 gradle :core:test :app:assembleRelease
 ```
 
-만든 파일은 `app/build/outputs/apk/release/`에 있어요.
+The APK is written to `app/build/outputs/apk/release/`.
 
-- **서명 열쇠는 이 저장소에 없어요.** `enso.jks`와 `signing.properties`를 맨 위 폴더에 넣으면 서명된 파일이 나와요. 없으면 서명하지 않은 파일이 나와요. 열쇠를 잃어버리면 이미 깔린 엔소를 업데이트할 수 없어요. 절대 올리지 마세요.
-- 새로 낼 때마다 `app/build.gradle.kts`의 `versionCode`를 1씩 올려요.
-- 엔진 보안 업데이트는 같은 파일의 `mozilla` 숫자를 올려서 받아요. `python3 tools/engine.py`가 새 엔진이 나왔는지 알려 주고, `--write`를 붙이면 숫자까지 바꿔요.
-- 마지막에 `tools/ready.sh`를 돌리면 처음 켤 때 빨라지도록 준비해서 다시 서명해요.
+- **The signing key isn't in this repository.** Without one, the build produces an unsigned APK. To sign it, put your own keystore and a `signing.properties` file (`file`, `alias`, `password`) in the root folder, and never commit them. Android won't install an APK signed with a different key over the official one.
+- To get engine security updates, raise the `mozilla` version in `app/build.gradle.kts`. `python3 tools/engine.py` checks for a newer engine, and `--write` updates the number.
+- `tools/ready.sh` prepares the finished APK for a faster first start and signs it again.
 
-## 보안
+| Folder | Contents |
+|---|---|
+| `app/` | Screens and features |
+| `core/` | Sync with Zen: record format, encryption and conflict handling |
+| `tools/` | Translation check, engine check and APK finishing |
 
-엔진 버전, 앱이 연결하는 서버, 설치 파일 확인 방법, 보안 문제를 알리는 방법은 [SECURITY.md](SECURITY.md)에 있어요.
-
-## 화면의 글과 영어
-
-코드에는 한국어를 `L("...")`로 써요. 영어는 `app/src/main/res/raw/en.txt`에 `한국어<탭>영어`로 한 줄씩 있어요. 글을 바꾸거나 더한 뒤에는 빠진 짝이 없는지 확인해요.
+The code and its comments are in Korean. Interface text is written as `L("...")` in Korean, with the English in `app/src/main/res/raw/en.txt`, one `Korean<tab>English` pair per line. After changing any text, check for missing pairs:
 
 ```bash
 python3 tools/words.py
 ```
 
-## 쓴 오픈소스
+## Open source
 
-- Mozilla GeckoView, Android Components: MPL 2.0
-- 색 계산: Zen Browser, MPL 2.0
-- 아이콘: Ionicons, MIT
-- 광고 차단은 앱이 폰에서 따로 받아요: uBlock Origin(GPL 3.0), EasyList(GPL 3.0), filterslists-KO(GPL 3.0)
+Enso is released under the [Mozilla Public License 2.0](LICENSE). It uses:
+
+- Mozilla GeckoView and Android Components: MPL 2.0
+- Color calculation from Zen Browser: MPL 2.0
+- Ionicons: MIT
+- Ad blocking, downloaded separately by the app: uBlock Origin, EasyList and filterslists-KO, all GPL 3.0
