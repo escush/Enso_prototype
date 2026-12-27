@@ -4,7 +4,7 @@ English | [한국어](README.ko.md)
 
 Enso is an Android browser that syncs with [Zen Browser](https://zen-browser.app) on your PC. It runs on Gecko, the engine behind Firefox. The app is available in English and Korean.
 
-**[Download the latest version](https://github.com/escush/Enso_prototype/releases/latest)** or visit [enso.timmnery.com](https://enso.timmnery.com).
+**[Download Enso 0.18](https://github.com/escush/Enso_prototype/releases/latest)** or visit [enso.timmnery.com](https://enso.timmnery.com).
 
 > Unofficial. Enso isn't made by or affiliated with Zen Browser or Mozilla.
 
@@ -12,16 +12,28 @@ Enso is an Android browser that syncs with [Zen Browser](https://zen-browser.app
 |:-:|:-:|:-:|:-:|
 | <img src="docs/spaces.webp" width="137" alt="Spaces and pinned tabs in a panel that slides up from the bottom"> | <img src="docs/glance.webp" width="137" alt="A link opened in Glance on top of the current page"> | <img src="docs/pip.webp" width="137" alt="A small video floating over a page"> | <img src="docs/split.webp" width="293" alt="Two pages side by side on an unfolded Galaxy Z Fold"> |
 
+## New in 0.18
+
+What changed since 0.15:
+
+- **Video player:** fills the screen and responds to gestures. YouTube keeps its own player
+- **Video downloads:** save a video in one of the qualities the site offers. YouTube isn't supported
+- **Chromecast:** play web videos on your TV. For YouTube, Enso opens the YouTube app to cast from
+- **Web apps:** install a site and it opens on its own, without the address bar
+- **Side-by-side links:** press and hold a link to open it next to the page you're on
+- **Start page:** clock, search box, pinned and frequent sites, and your own photo as the background
+- **Wallpaper colors:** match your phone's Material You palette on Android 12 or later, with a themed app icon
+- **Display:** dark pages, separate page zoom and text size, a choice of fonts, and a different button layout for each screen
+- **Closer to Zen:** settings now sync with Zen on your PC, and the mobile space holds the tabs you use on your phone
+- **Less memory:** tabs you aren't viewing are unloaded, then reopen where you left off
+
 ## Features
 
 - **From Zen:** Spaces, Essentials, pinned tabs, folders, split view, Glance, Boosts, compact mode and Zen's keyboard shortcuts
-- **Sync with Zen on your PC:** tabs and Spaces, settings, bookmarks, passwords and Link Library (saved links). The mobile space, for tabs you use on your phone, shows up in Zen too
+- **Sync with Zen on your PC:** tabs and Spaces, settings, bookmarks, passwords and Link Library (saved links)
 - **Security:** secret tabs with a fingerprint lock, tracking protection, app lock, and Bitwarden for logins and passkeys
 - **Foldables:** a phone layout when folded and a desktop layout when unfolded. Half-folded, the video sits on top and the controls below
-- **Video:** a larger player, video downloads (not YouTube) and Chromecast
-- **Web apps:** put a site on your home screen and use it like an app
-- **Customization:** start page, wallpaper colors, dark pages, fonts and sizes, and separate button layouts for each screen
-- **Also included:** ad blocking on by default, extensions, translation, a PDF viewer and a floating video you can resize
+- **Everyday use:** ad blocking on by default, extensions, translation, a PDF viewer and a floating video you can resize
 
 ## Install
 
