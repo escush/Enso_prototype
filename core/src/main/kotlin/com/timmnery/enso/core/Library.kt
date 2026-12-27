@@ -30,7 +30,8 @@ data class Library(val recs: Map<String, Rec> = emptyMap(), val tombs: Set<Strin
     val containers: List<Rec> get() = kind(Kind.CONTAINER)
     val folders: List<Rec> get() = kind(Kind.FOLDER)
     val tabs: List<Rec> get() = kind(Kind.TAB)
-    val spaces: List<Rec> by lazy { ordered(layout.list("spaces"), kind(Kind.SPACE)) }
+    /** PC 젠과 함께 쓰는 스페이스가 먼저, 모바일 스페이스가 그다음이에요. */
+    val spaces: List<Rec> by lazy { ordered(layout.list("spaces"), kind(Kind.SPACE)).sortedBy { it.mobile } }
 
     private fun ordered(order: List<String>, all: List<Rec>): List<Rec> {
         val left = all.associateByTo(LinkedHashMap()) { it.id }
@@ -95,12 +96,15 @@ data class Library(val recs: Map<String, Rec> = emptyMap(), val tombs: Set<Strin
 
     /**
      * 이 스페이스에서 보이는 에센셜. 젠처럼 컨테이너마다 따로 보여요. 어떤 스페이스의 컨테이너와도 맞지 않는 것은
-     * 숨겨져 버리지 않게 모든 스페이스에서 보여줘요.
+     * 숨겨져 버리지 않게 모든 스페이스에서 보여줘요. [apart]가 false면 나누지 않고 다 보여줘요.
+     * 에센셜은 PC 젠의 것이라 모바일 스페이스에서는 보이지 않아요.
      */
-    fun essentials(space: String?): List<Rec> {
+    fun essentials(space: String?, apart: Boolean = true): List<Rec> {
+        if (space != null && isMobile(space) && spaces.any { !it.mobile }) return emptyList()
         val all = tabs.filter { it.essential }
         val order = layout.data.obj("essentials")
         val sorted = ordered(order?.keys.orEmpty().flatMap { order!!.strings(it) }, all)
+        if (!apart) return sorted
         val used = spaces.map { it.str("containerGuid") }.toSet()
         val mine = recs[space]?.str("containerGuid")
         return sorted.filter { val c = it.str("containerGuid"); c == mine || c !in used }
@@ -155,7 +159,21 @@ data class Library(val recs: Map<String, Rec> = emptyMap(), val tombs: Set<Strin
     fun addSpace(name: String, icon: String? = null, theme: JsonElement = JsonNull, container: String? = null, id: String = newSpaceId()): Library {
         val rec = Rec(id, Kind.SPACE, JsonObject(mapOf("uuid" to id.json(), "name" to name.json(), "icon" to icon.json(),
             "theme" to theme, "containerGuid" to container.json(), "children" to JsonArray(emptyList()))))
-        return put(rec).put(layout.with("spaces" to (spaces.map { it.id } + id).json()))
+        val now = spaces.map { it.id }; val at = if (isMobile(id)) now.size else now.count { !isMobile(it) }
+        return put(rec).put(layout.with("spaces" to (now.take(at) + id + now.drop(at)).json()))
+    }
+
+    fun addContainer(name: String, icon: String, color: String, id: String = java.util.UUID.randomUUID().toString()): Library =
+        put(Rec(id, Kind.CONTAINER, JsonObject(mapOf("guid" to id.json(), "name" to name.json(), "icon" to icon.json(), "color" to color.json()))))
+
+    /** 컨테이너에서 연 탭. 에센셜과 고정한 탭도 들어 있어요. */
+    fun inContainer(id: String): List<Rec> = tabs.filter { it.str("containerGuid") == id }
+
+    /** 컨테이너와 그 안의 탭을 지워요. 이 컨테이너를 쓰던 스페이스는 컨테이너 없이 남아요. */
+    fun removeContainer(id: String): Library {
+        if (recs[id]?.kind != Kind.CONTAINER) return this
+        val out = inContainer(id).fold(this) { all, tab -> all.removeTab(tab.id) }
+        return spaces.filter { it.str("containerGuid") == id }.fold(out) { all, s -> all.edit(s.id, "containerGuid" to JsonNull) }.drop(listOf(id))
     }
 
     fun moveSpace(id: String, to: Int): Library {
@@ -289,7 +307,15 @@ data class Library(val recs: Map<String, Rec> = emptyMap(), val tombs: Set<Strin
 
     companion object {
         const val MAX_SPLIT = 4
-        fun newSpaceId() = "{${UUID.randomUUID()}}"
+        /** 처음부터 있는 모바일 스페이스. 어느 폰에서나 같은 번호라서, 앱을 다시 깔거나 폰이 둘이어도 하나로 합쳐져요. */
+        const val MOBILE = "{656e736f-6d6f-4269-8c65-656e736f0001}"
+        const val MOBILE_ICON = "📱"
+        /**
+         * 모바일 스페이스인지. 젠에는 이런 구분이 없어서 스페이스의 번호에 표시해 둬요(마지막 묶음의 앞이 'enso').
+         * 번호는 PC 젠을 거쳐도 바뀌지 않아요.
+         */
+        fun isMobile(space: String) = space.length == 38 && space.startsWith("656e736f", 25)
+        fun newSpaceId(mobile: Boolean = false) = UUID.randomUUID().toString().let { if (mobile) "{${it.take(24)}656e736f${it.takeLast(4)}}" else "{$it}" }
         fun newTabId() = "${System.currentTimeMillis()}-${UUID.randomUUID()}"
         fun newFolderId() = "${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
     }

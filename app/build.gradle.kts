@@ -18,8 +18,8 @@ android {
         applicationId = "com.timmnery.enso"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.15"
+        versionCode = 23
+        versionName = "0.18"
         ndk { abiFilters += abi }
         androidResources { localeFilters += listOf("ko", "en") }
     }
@@ -37,7 +37,8 @@ android {
     defaultConfig { buildConfigField("boolean", "PREVIEW", project.hasProperty("preview").toString()) }
     buildTypes {
         // TEST가 켜진 것만 시험 서버에 붙을 수 있어요. 폰에 까는 release는 꺼져 있어요.
-        debug { buildConfigField("boolean", "TEST", "true") }
+        // 이름이 달라서, 쓰던 엔소를 건드리지 않고 폰에 따로 깔려요. check도 이 설정을 물려받아요.
+        debug { buildConfigField("boolean", "TEST", "true"); applicationIdSuffix = ".check" }
         create("check") {
             initWith(getByName("debug")); isDebuggable = false; matchingFallbacks += "release"
             // -Pfast: 고치면서 자주 확인할 때는 축소를 건너뛰어요. 마지막에는 꼭 빼고 확인해요.
@@ -79,6 +80,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.work:work-runtime:2.12.0")
+    // 접는 폰이 반쯤 접혔는지 알려 줘요.
+    implementation("androidx.window:window:1.5.1")
     // 알림 서버와 이야기할 때만 써요.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // QR 읽기. 구글 서비스 없이 폰 안에서만 처리해요.

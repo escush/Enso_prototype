@@ -10,6 +10,7 @@ import mozilla.components.concept.engine.request.RequestInterceptor
 class Interceptor(private val context: Context, private val browser: () -> Browser) : RequestInterceptor {
     override fun onErrorRequest(session: EngineSession, errorType: ErrorType, uri: String?): RequestInterceptor.ErrorResponse {
         if (errorType == ErrorType.ERROR_SECURITY_BAD_CERT || errorType == ErrorType.ERROR_SECURITY_SSL) context.core.guard.refused(uri)
+        if (errorType in OFFLINE) browser().lose(session)
         return RequestInterceptor.ErrorResponse(ErrorPages.createUrlEncodedErrorPage(context, errorType, uri))
     }
 
@@ -29,5 +30,6 @@ class Interceptor(private val context: Context, private val browser: () -> Brows
 
     override fun interceptsAppInitiatedRequests() = false
 
-    private companion object { val WEB = setOf("http", "https", "about", "data", "blob", "javascript", "moz-extension", "resource", "view-source", "file", "content", "ws", "wss", "chrome") }
+    private companion object { val OFFLINE = setOf(ErrorType.ERROR_OFFLINE, ErrorType.ERROR_UNKNOWN_HOST, ErrorType.ERROR_NET_TIMEOUT, ErrorType.ERROR_NET_INTERRUPT, ErrorType.ERROR_NET_RESET, ErrorType.ERROR_UNKNOWN_PROXY_HOST, ErrorType.ERROR_PROXY_CONNECTION_REFUSED)
+        val WEB = setOf("http", "https", "about", "data", "blob", "javascript", "moz-extension", "resource", "view-source", "file", "content", "ws", "wss", "chrome") }
 }

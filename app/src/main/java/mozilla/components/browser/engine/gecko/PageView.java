@@ -2,9 +2,11 @@ package mozilla.components.browser.engine.gecko;
 
 import android.content.Context;
 import android.text.InputType;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import mozilla.components.concept.engine.EngineSession;
 import mozilla.components.concept.engine.EngineView;
 import mozilla.components.concept.engine.mediaquery.PreferredColorScheme;
 import org.mozilla.geckoview.GeckoSession;
@@ -30,6 +32,22 @@ public final class PageView extends NestedGeckoView {
     box.addView(page);
     box.setColorScheme$browser_engine_gecko(colors);
     return view;
+  }
+
+  /**
+   * 사용자가 앱의 버튼으로 이 페이지에 일을 시켰다고 엔진에 알려요.
+   *
+   * 엔진은 페이지를 한 번도 만지지 않았으면 재생을 자동 재생으로 보고 막아요. 페이지에는 이름 없는 키로 보여서 아무 일도 일어나지 않아요.
+   */
+  public static void touch(final EngineSession page) {
+    final GeckoSession session = ((GeckoEngineSession) page).getGeckoSession$browser_engine_gecko();
+    if (!session.isOpen()) return;
+    final int key = KeyEvent.KEYCODE_BUTTON_16; final View view = session.getTextInput().getView(); final boolean away = view == null || !view.hasFocus();
+    // 메뉴나 플레이어가 위에 떠 있으면 페이지가 초점을 잃어서 키가 닿지 않아요. 그때만 잠깐 줬다가 되돌려요.
+    if (away) session.setFocused(true);
+    session.getTextInput().onKeyDown(key, new KeyEvent(KeyEvent.ACTION_DOWN, key));
+    session.getTextInput().onKeyUp(key, new KeyEvent(KeyEvent.ACTION_UP, key));
+    if (away && view != null) view.postDelayed(() -> { if (!view.hasFocus()) session.setFocused(false); }, 400);
   }
 
   @Override public boolean onCheckIsTextEditor() { final GeckoSession now = typing; return now != null && now == getSession(); }

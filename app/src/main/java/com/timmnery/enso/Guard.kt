@@ -51,6 +51,8 @@ data class Safe(
     val notices: Boolean = true,
     /** 폰에 직접 설치한 인증서를 믿기. HTTPS까지 걸러 주는 광고 차단 앱과 함께 쓸 때 필요해요. */
     val trust: Boolean = false,
+    /** 엔진에 들어 있는 AI 기능. PC 젠과 맞추지 않아서, 젠에 AI가 켜져도 폰은 그대로예요. */
+    val ai: Boolean = false,
 )
 
 class Resolver(val id: String, val name: String, val url: String)
@@ -71,6 +73,7 @@ class Guard(private val core: Core) {
     /** 비밀 탭이 잠겨 있으면 true. 가릴 비밀 탭이 있을 때만 화면을 막아요. */
     val sealed = MutableStateFlow(now.seal)
     private var left = 0L
+    private var spoke = false
     /** 지울 것을 다 지운 뒤에 탭을 되살리려고 기다려요. */
     private val clean = CompletableDeferred<Unit>()
 
@@ -80,14 +83,24 @@ class Guard(private val core: Core) {
         core.scope.launch { core.local.map { it.mine.calm }.distinctUntilChanged().collect { calm ->
             if (calm) number("ui.prefersReducedMotion", 1) else core.engine.clearBrowserUserPref("ui.prefersReducedMotion", {}, {})
         } }
+        // 젠의 설정 가운데 엔진이 직접 읽는 것. 기본값이면 엔진의 값을 그대로 둬요.
+        for (p in listOf(Zen.smooth, Zen.caret, Zen.drm)) core.scope.launch { core.local.map { it[p] }.distinctUntilChanged().collect { on -> if (on == p.usual) core.engine.clearBrowserUserPref(p.name, {}, {}) else pref(p.name, on) } }
+        core.scope.launch { core.local.map { it[Zen.tongues] }.distinctUntilChanged().collect { t -> val all = com.timmnery.enso.ui.tags(t); if (all.isNotEmpty() || spoke) { spoke = true; core.speak(all) } } }
         // 0은 페이지를 한 번 누르면 재생을 풀어 주고, 1은 누른 지 5초 안에 시작하는 것만 풀어 줘요.
         // 1로 두면 광고 뒤의 본편, 늦게 시작하는 영상, 작은 창의 재생 버튼까지 막혀요. 소리 없는 영상이 저절로 재생되는 것은 still.js가 막아요.
         number("media.autoplay.blocking_policy", 0)
         // 0.13과 0.14의 영상 플레이어가 적어 둔 ‘보던 자리’를 지워요.
         core.scope.launch(Dispatchers.IO) { core.app.deleteSharedPreferences("reel") }
         if (now.wipe.isEmpty()) clean.complete(Unit)
-        // 뒤로 갔을 때 새로 받지 않고 바로 보여줄 페이지를 6분 대신 30분 동안 들고 있어요. 메모리가 모자라면 엔진이 먼저 내려놔요.
-        number("browser.sessionhistory.contentViewerTimeout", 1_800)
+        // 앞으로 엔진에 새 AI 기능이 들어와도 ‘모두 막기’를 따라요. 번역은 따로 정하는 기능이라 그대로 쓸 수 있어요.
+        core.scope.launch { core.local.map { it.safe.ai }.distinctUntilChanged().collect { on ->
+            if (on) for (n in listOf("browser.ai.control.default", "browser.ml.enable")) core.engine.clearBrowserUserPref(n, {}, {})
+            else { core.engine.setBrowserPref("browser.ai.control.default", "blocked", Branch.USER, {}, { Log.log(Log.Priority.WARN, "enso", it, "pref") }); pref("browser.ml.enable", false) }
+        } }
+        // 엔진에 딸려 오는 모질라 VPN은 쓰지 않아요.
+        pref("browser.ipProtection.enabled", false)
+        // 0.16에서 끈 엔진의 연결 확인을 원래대로 둬요. 엔진은 이걸로 이 네트워크에서 되지 않는 조회를 골라내고 건너뛰어요.
+        core.engine.clearBrowserUserPref("network.connectivity-service.enabled", {}, {})
     }
 
     @OptIn(ExperimentalAndroidComponentsApi::class)

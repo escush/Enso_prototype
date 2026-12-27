@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timmnery.enso.MENU
 import com.timmnery.enso.Mine
+import com.timmnery.enso.edit
+import com.timmnery.enso.on
 import kotlin.math.roundToInt
 
 // ---- 끌어서 놓기 ----
@@ -177,25 +179,39 @@ fun <T> Looks(all: List<Pair<T, String>>, on: T, modifier: Modifier = Modifier, 
     }
 }
 
+/** 펼치는 폰이면 true. 그런 폰에서만 화면마다 따로 배치하는 설정이 보여요. */
+@Composable
+fun folds(): Boolean { val c = androidx.compose.ui.platform.LocalContext.current; return remember { c.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_SENSOR_HINGE_ANGLE) } }
+/** 지금 고치는 배치가 펼친 화면의 것이면 true. */
+val Ui.broad get() = desk ?: wide
+
+/** 화면마다 따로 배치했을 때, 어느 화면을 고칠지 고르기. */
+@Composable
+fun Desks(modifier: Modifier = Modifier) {
+    val ui = LocalUi.current; val local by ui.browser.local.collectAsState(); if (local.mine.open == null) return
+    Row(modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) { Chips(listOf(false to if (folds()) L("커버 화면") else L("좁은 화면"), true to if (folds()) L("펼친 화면") else L("넓은 화면")), ui.broad) { ui.desk = it } }
+}
+
 /** 하단 바 모양 고르기. */
 @Composable
 fun BarLooks() {
-    val ui = LocalUi.current; val b = ui.browser; val local by b.local.collectAsState()
-    val all = listOf("one" to L("한 줄"), "two" to L("두 줄")) + if (ui.wide) listOf("side" to L("사이드바")) else emptyList()
-    Looks(all, if (ui.wide && !local.compact) "side" else local.mine.bar, draw = { v, ink -> phone(ink, v) }) { v -> b.set { it.copy(compact = v != "side", mine = if (v == "side") it.mine else it.mine.copy(bar = v)) } }
+    val ui = LocalUi.current; val b = ui.browser; val local by b.local.collectAsState(); val wide = ui.broad
+    val all = listOf("one" to L("한 줄"), "two" to L("두 줄")) + if (wide) listOf("side" to L("사이드바")) else emptyList()
+    Looks(all, if (wide && !local.compact) "side" else local.mine.on(wide).bar, draw = { v, ink -> phone(ink, v) }) { v -> b.set { it.copy(compact = if (wide) v != "side" else it.compact, mine = if (v == "side") it.mine else it.mine.edit(wide) { m -> m.copy(bar = v) }) } }
 }
 
-/** 하단 바에 둘 버튼. 실제 바와 똑같이 보여주고, 끌어서 넣고 빼요. */
+/** 하단 바에 둘 버튼. 실제 바와 똑같이 보여주고, 끌어서 넣고 빼요. 펼친 화면에서 사이드바를 쓰면 사이드바 맨 위의 버튼을 골라요. */
 @Composable
 fun BarScreen() {
-    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val local by b.local.collectAsState(); val m = local.mine; val two = m.bar == "two"
-    val skin = rememberSkin(library()[b.space]?.data?.get("theme"), ink.dark); val most = if (two) 6 else 4
-    fun set(change: (Mine) -> Mine) = b.set { it.copy(mine = change(it.mine)) }
-    fun save(z: Map<String, List<String>>) = set { if (two) it.copy(second = z["second"].orEmpty()) else it.copy(left = z["left"].orEmpty(), right = z["right"].orEmpty()) }
-    val zones = if (two) mapOf("second" to m.second) else mapOf("left" to m.left, "right" to m.right); val used = zones.values.flatten()
+    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val local by b.local.collectAsState(); val wide = ui.broad; val m = local.mine.on(wide)
+    val kind = if (wide && !local.compact) "top" else if (m.bar == "two") "second" else "one"; val most = when (kind) { "top" -> 4; "second" -> 6; else -> 4 }
+    val skin = rememberSkin(library()[b.space]?.data?.get("theme"), ink.dark, LocalMine.current.tone == "phone")
+    fun set(change: (Mine) -> Mine) = b.set { it.copy(mine = it.mine.edit(wide, change)) }
+    fun save(z: Map<String, List<String>>) = set { when (kind) { "top" -> it.copy(top = z["top"].orEmpty()); "second" -> it.copy(second = z["second"].orEmpty()); else -> it.copy(left = z["left"].orEmpty(), right = z["right"].orEmpty()) } }
+    val zones = when (kind) { "top" -> mapOf("top" to m.top); "second" -> mapOf("second" to m.second); else -> mapOf("left" to m.left, "right" to m.right) }; val used = zones.values.flatten()
     fun drop(id: String) = save(zones.mapValues { it.value - id })
-    fun put(id: String) { if (used.size >= most) b.note(L("{0}개까지 둘 수 있어요. 먼저 하나를 빼 주세요", most)) else save(zones + (if (two) "second" to m.second + id else "right" to m.right + id)) }
-    Frame(L("하단 바"), trailing = { IconButton(Ic.reload, L("처음대로"), ink.cardText, size = 20.dp) { val d = Mine(); set { it.copy(left = d.left, right = d.right, second = d.second, holds = d.holds) } } }) {
+    fun put(id: String) { val to = if (kind == "one") "right" else kind; if (used.size >= most) b.note(L("{0}개까지 둘 수 있어요. 먼저 하나를 빼 주세요", most)) else save(zones + (to to zones[to].orEmpty() + id)) }
+    Frame(L("버튼 배치"), trailing = { IconButton(Ic.reload, L("처음대로"), ink.cardText, size = 20.dp) { val d = Mine(); set { it.copy(left = d.left, right = d.right, second = d.second, top = d.top, holds = d.holds) } } }) {
         Arrange(zones, most, ::save, tap@{ zone, id ->
             if (zone == OFF) { put(id); return@tap }
             val hold = m.holds[id]
@@ -203,31 +219,34 @@ fun BarScreen() {
                 Choice(L("길게 누르면: ") + (hold?.let { BY_ID[it]?.name } ?: L("없음")), hold?.let { BY_ID[it]?.glyph } ?: Ic.eye) { ui.sheet = Sheet.Tools(L("길게 누를 때"), hold, id) { t -> set { it.copy(holds = if (t == null) it.holds - id else it.holds + (id to t)) } } },
                 Choice(L("바에서 빼기"), Ic.minus) { drop(id) }))
         }) { c ->
+            Desks()
             BarLooks()
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .onGloballyPositioned { val r = it.boundsInRoot().let { r -> Rect(r.left, r.top - 60f, r.right, r.bottom + 60f) }
-                    if (two) { c.zones.remove("left"); c.zones.remove("right"); c.zones["second"] = r } else { c.zones.remove("second"); c.zones["left"] = Rect(r.left, r.top, r.center.x, r.bottom); c.zones["right"] = Rect(r.center.x, r.top, r.right, r.bottom) } }) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).then(if (kind == "top") Modifier.width(local.sidebarWidth.dp).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth()).clip(RoundedCornerShape(20.dp))
+                .onGloballyPositioned { val r = it.boundsInRoot().let { r -> Rect(r.left, r.top - 60f, r.right, r.bottom + 60f) }; (listOf("left", "right", "second", "top") - zones.keys).forEach(c.zones::remove)
+                    if (kind != "one") c.zones[kind] = r else { c.zones["left"] = Rect(r.left, r.top, r.center.x, r.bottom); c.zones["right"] = Rect(r.center.x, r.top, r.right, r.bottom) } }) {
                 Box {
                     Canvas(Modifier.matchParentSize()) { paintSkin(skin) }
                     Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
                         @Composable fun One(zone: String, id: String) {
                             val t = BY_ID[id] ?: return
-                            Box(Modifier.size(46.dp).cell(c, zone, id, t.name) { drop(id) }, Alignment.Center) {
+                            Box(Modifier.size(if (kind == "top") 42.dp else 46.dp).cell(c, zone, id, t.name) { drop(id) }, Alignment.Center) {
                                 if (id == "list") SpaceMark(false) else Icon(t.glyph, skin.ink.text, 22.dp)
                                 if (m.holds[id] != null) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(skin.ink.accent, CircleShape))
                             }
                         }
+                        @Composable fun Address(modifier: Modifier) = Box(modifier.padding(horizontal = 4.dp).height(42.dp).clip(round(13)).background(skin.ink.soft), Alignment.CenterStart) { Label("naver.com", skin.ink.text, Modifier.padding(start = 13.dp)) }
+                        if (kind == "top") Row(Modifier.fillMaxWidth().height(BAR), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(42.dp), Alignment.Center) { Icon(Ic.sidebar, skin.ink.faint, 22.dp) }; Spacer(Modifier.weight(1f)); m.top.forEach { One("top", it) } }
                         Row(Modifier.fillMaxWidth().height(BAR), verticalAlignment = Alignment.CenterVertically) {
-                            if (!two) m.left.forEach { One("left", it) }
-                            Box(Modifier.weight(1f).padding(horizontal = 4.dp).height(42.dp).clip(round(13)).background(skin.ink.soft), Alignment.CenterStart) { Label("naver.com", skin.ink.text, Modifier.padding(start = 13.dp)) }
-                            if (!two) m.right.forEach { One("right", it) }
+                            if (kind == "one") m.left.forEach { One("left", it) }
+                            Address(Modifier.weight(1f))
+                            if (kind == "one") m.right.forEach { One("right", it) }
                         }
-                        if (two) Row(Modifier.fillMaxWidth().height(BAR), Arrangement.SpaceEvenly, Alignment.CenterVertically) { m.second.forEach { One("second", it) } }
+                        if (kind == "second") Row(Modifier.fillMaxWidth().height(BAR), Arrangement.SpaceEvenly, Alignment.CenterVertically) { m.second.forEach { One("second", it) } }
                     }
                 }
             }
             Label(L("끌어서 넣고 빼요. 바의 버튼을 누르면 길게 누를 때 할 일도 정할 수 있어요"), ink.cardFaint, Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth(), size = 12.5.sp, lines = 2, align = TextAlign.Center)
-            Rest(c, used, L("넣을 수 있는 버튼")) { put(it) }
+            Rest(c, used + if (kind == "top") listOf("sidebar") else emptyList(), L("넣을 수 있는 버튼")) { put(it) }
         }
     }
 }
@@ -237,10 +256,11 @@ fun BarScreen() {
 /** 메뉴 편집. 위는 지금 메뉴, 아래는 넣을 수 있는 것이에요. */
 @Composable
 fun MenuScreen() {
-    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val local by b.local.collectAsState(); val menu = local.mine.menu; val across = columns()
-    fun save(all: List<String>) = b.set { it.copy(mine = it.mine.copy(menu = all)) }
+    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val local by b.local.collectAsState(); val wide = ui.broad; val menu = local.mine.on(wide).menu; val across = columns()
+    fun save(all: List<String>) = b.set { it.copy(mine = it.mine.edit(wide) { m -> m.copy(menu = all) }) }
     Frame(L("메뉴 편집"), trailing = { IconButton(Ic.reload, L("처음대로"), ink.cardText, size = 20.dp) { save(MENU) } }) {
         Arrange(mapOf("menu" to menu), TOOLS.size, { save(it["menu"].orEmpty()) }, { zone, id -> if (zone == OFF) save(menu + id) else save(menu - id) }) { c ->
+            Desks()
             Column(Modifier.weight(1.25f).padding(horizontal = 10.dp).onGloballyPositioned { c.zones["menu"] = it.boundsInRoot() }.verticalScroll(rememberScrollState())) {
                 menu.mapNotNull(BY_ID::get).chunked(across).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {

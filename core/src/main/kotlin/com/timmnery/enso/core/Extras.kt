@@ -12,8 +12,7 @@ object Extras {
         storage.open()
         val info = Json.parseToJsonElement(storage.call("GET", "info/collections").body).jsonObject
         if ("addons" !in info || "crypto" !in info) return null
-        val keys = open(storage.call("GET", "storage/crypto/keys").body, KeyBundle.ofSyncKey(syncKey)) ?: return null
-        val bundle = KeyBundle.ofPair(keys.obj("collections")?.get("addons") as? JsonArray) ?: KeyBundle.ofPair(keys["default"] as? JsonArray) ?: return null
+        val (bundle, _) = storage.keys("addons", syncKey) ?: return null
         val out = LinkedHashMap<String, PcAddon>(); var offset: String? = null
         do {
             val reply = storage.call("GET", "storage/addons?full=1&sort=newest&limit=500" + (offset?.let { "&offset=${enc(it)}" } ?: ""))

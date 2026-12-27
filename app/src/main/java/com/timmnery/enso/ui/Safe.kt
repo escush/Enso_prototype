@@ -46,12 +46,12 @@ fun SafeScreen() {
     LaunchedEffect(Unit) { core.guard.tracking.fetchTotalTrackersBlocked({ total = it }) }
     Frame(L("개인 정보 및 보안")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            Item(L("광고 차단"), onClick = { ui.show2(Screen.Ads) }) { Label(if (!local.adblock) L("꺼짐") else if (local.light) L("가볍게") else L("꼼꼼하게"), ink.cardFaint, size = 14.sp) }
             Head(L("추적 방지"))
             Item(L("추적 방지 기능"), when (s.shield) { "strict" -> L("엄격 · 추적기, 지문 추적, 추적용 주소까지 막아요"); "standard" -> L("표준 · 잘 알려진 추적기를 막아요"); else -> L("꺼짐") }, onClick = {
                 ui.sheet = Sheet.Pick(L("추적 방지 기능"), SHIELDS.map { (k, n) -> Choice(n, on = k == s.shield) { set { it.copy(shield = k) } } })
             }) { total?.takeIf { it > 0 }?.let { Label(L("{0}개 막음", it), ink.cardFaint, size = 13.sp) } }
             Item(L("추적 거부 신호 보내기"), L("내 정보를 팔거나 공유하지 말라고 사이트에 알려요")) { Switch(s.signal) { on -> set { it.copy(signal = on) } } }
-            Item(L("사이트별 설정"), L("권한을 정했거나 추적 방지를 끈 사이트"), onClick = { ui.show2(Screen.Sites) })
             Head(L("연결"))
             Item(L("HTTPS 전용 모드"), L("암호화되지 않은 사이트는 열기 전에 먼저 물어봐요")) { Switch(s.https) { on -> set { it.copy(https = on) } } }
             Item(L("보안 DNS"), if (s.dns == "off") L("폰 설정 따르기") else if (s.dns == "custom") s.dnsUrl else DNS.first { it.id == s.dns }.name, onClick = {
@@ -62,8 +62,8 @@ fun SafeScreen() {
             if (s.dns != "off") Item(L("보안 DNS만 쓰기"), L("연결되지 않으면 폰의 DNS로 넘어가지 않고 멈춰요")) { Switch(s.dnsOnly) { on -> set { it.copy(dnsOnly = on) } } }
             val names by produceState(emptyList<String>()) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { core.guard.roots() } }
             if (s.trust || names.isNotEmpty()) Item(L("폰에 설치한 인증서 믿기"), names.joinToString(", ").ifEmpty { L("설치한 인증서가 없어요") } + L(" · 유니콘 프로처럼 HTTPS 광고까지 걸러 주는 앱과 함께 쓸 때 켜요")) { Switch(s.trust) { on -> set { it.copy(trust = on) } } }
-            Item(L("팝업"), POPUPS.first { it.first == s.popups }.second, onClick = { ui.sheet = Sheet.Pick(L("새 창과 팝업"), POPUPS.map { (k, n) -> Choice(n, on = k == s.popups) { set { it.copy(popups = k) } } }) })
-            Item(L("다른 앱 열기"), if (s.apps == "off") L("페이지가 앱을 열지 못하게 막아요") else L("페이지가 앱을 열려고 하면 먼저 물어봐요")) { Switch(s.apps != "off") { on -> set { it.copy(apps = if (on) "ask" else "off") } } }
+            Head(L("AI"))
+            Item(L("AI 기능"), L("엔진에 들어 있는 요약, 음성 인식 같은 AI예요. PC 젠의 AI와는 따로예요")) { Switch(s.ai) { on -> set { it.copy(ai = on) } } }
             Head(L("비밀 탭"))
             Item(L("비밀 탭 잠그기"), L("엔소를 나갔다 오면 지문이나 폰 비밀번호로 열어요")) { Switch(s.seal) { on -> activity.unlock(L("비밀 탭 잠그기")) { set { it.copy(seal = on) } } } }
             Item(L("엔소를 완전히 종료하면"), STAYS.first { it.first == s.stay }.second, onClick = { ui.sheet = Sheet.Pick(L("엔소를 완전히 종료하면"), STAYS.map { (k, n) -> Choice(n, on = k == s.stay) { set { it.copy(stay = k) } } }) })
@@ -84,7 +84,7 @@ fun SafeScreen() {
 fun FillScreen() {
     val ui = LocalUi.current; val b = ui.browser; val core = ui.core; val activity = LocalActivity.current; val local by b.local.collectAsState(); val s = local.safe
     fun set(change: (Safe) -> Safe) = b.set { it.copy(safe = change(it.safe)) }
-    Frame(L("로그인과 자동 입력")) {
+    Frame(L("비밀번호와 자동 입력")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Head(L("비밀번호 앱"))
             val helper by core.fills.helper.collectAsState(); val step by core.fills.step.collectAsState()
@@ -128,7 +128,7 @@ fun ColumnScope.WipeCard() {
 
 // ---- 사이트 하나 ----
 
-private val POPUPS = listOf("block" to L("저절로 뜨는 팝업 막기"), "ask" to L("새 창마다 물어보기"), "allow" to L("모두 허용"))
+val POPUPS = listOf("block" to L("저절로 뜨는 팝업 막기"), "ask" to L("새 창마다 물어보기"), "allow" to L("모두 허용"))
 
 private class Right(val name: String, val get: (SitePermissions) -> Status, val set: (SitePermissions, Status) -> SitePermissions)
 

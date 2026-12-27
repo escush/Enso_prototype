@@ -22,7 +22,7 @@ class Tongue(private val core: Core) {
     fun start() {
         core.scope.launch {
             combine(core.store.stateFlow, core.local) { s, l ->
-                val t = s.selectedTab ?: return@combine null; val tr = t.translationsState; val found = tr.translationEngineState?.detectedLanguages ?: return@combine null
+                if (!l[Zen.translate]) return@combine null; val t = s.selectedTab ?: return@combine null; val tr = t.translationsState; val found = tr.translationEngineState?.detectedLanguages ?: return@combine null
                 val from = found.documentLangTag?.substringBefore('-') ?: return@combine null; val to = mother(l)
                 val all = s.translationEngine.supportedLanguages?.fromLanguages ?: return@combine null
                 val code = all.firstOrNull { it.code == found.documentLangTag }?.code ?: all.firstOrNull { it.code == from }?.code

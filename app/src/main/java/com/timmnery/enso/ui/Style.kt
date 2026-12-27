@@ -29,15 +29,15 @@ import kotlinx.serialization.json.JsonElement
 
 /** 스페이스 색에서 나온 화면 색. 글자, 선, 눌린 자리 모두 여기서 가져와요. */
 @Immutable
-class Ink(val dark: Boolean, val text: Color, val accent: Color) {
+class Ink(val dark: Boolean, val text: Color, val accent: Color, card: Color? = null, on: Color? = null) {
     val faint = text.copy(alpha = .58f)
     val line = text.copy(alpha = .12f)
     val soft = text.copy(alpha = .08f)
     /** 고른 탭과 에센셜의 바탕. */
     val lifted = if (dark) Color.White.copy(alpha = .14f) else Color.White.copy(alpha = .72f)
     /** 메뉴와 주소창 카드. */
-    val card = if (dark) Color(0xFF1F1F22) else Color(0xFFFCFCFC)
-    val cardText = if (dark) Color(0xFFF1F1F1) else Color(0xFF1D1D1F)
+    val card = card ?: if (dark) Color(0xFF1F1F22) else Color(0xFFFCFCFC)
+    val cardText = on ?: if (dark) Color(0xFFF1F1F1) else Color(0xFF1D1D1F)
     val cardFaint = cardText.copy(alpha = .56f)
     val cardSoft = cardText.copy(alpha = .06f)
     val danger = if (dark) Color(0xFFFF8A80) else Color(0xFFC62828)
@@ -47,8 +47,8 @@ val LocalInk = staticCompositionLocalOf { Ink(false, Color.Black, Color(0xFF7A5C
 
 private fun DoubleArray.color(alpha: Float = 1f) = Color(this[0].toFloat() / 255, this[1].toFloat() / 255, this[2].toFloat() / 255, alpha)
 
-class Skin(val look: Look) {
-    val ink = Ink(look.dark, look.text.color(.92f), look.accent.color())
+class Skin(val look: Look, tones: List<Color>? = null) {
+    val ink = Ink(look.dark, look.text.color(.92f), tones?.get(0) ?: look.accent.color(), tones?.get(1), tones?.get(2))
     private var made: Pair<Int, ImageBitmap>? = null
 
     /** 배경을 작은 그림으로 만들어 부드럽게 늘려요. */
@@ -61,8 +61,19 @@ class Skin(val look: Look) {
     }
 }
 
+/** 폰이 배경화면에서 색을 뽑아 줄 수 있으면 true. 안드로이드 12부터예요. */
+val TONES = android.os.Build.VERSION.SDK_INT >= 31
+
+/** @param phone 스페이스의 색 대신 폰 배경화면의 색(머티리얼 유)을 쓰면 true. */
 @Composable
-fun rememberSkin(theme: JsonElement?, dark: Boolean = isSystemInDarkTheme()): Skin = remember(theme, dark) { Skin(Look.of(theme, dark)) }
+fun rememberSkin(theme: JsonElement?, dark: Boolean = isSystemInDarkTheme(), phone: Boolean = false): Skin {
+    if (!phone || !TONES) return remember(theme, dark) { Skin(Look.of(theme, dark)) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun c(id: Int) = context.getColor(id)
+    val all = if (dark) listOf(android.R.color.system_neutral2_900, android.R.color.system_accent1_200, android.R.color.system_neutral1_800, android.R.color.system_neutral1_50).map(::c)
+        else listOf(android.R.color.system_accent2_100, android.R.color.system_accent1_600, android.R.color.system_neutral1_10, android.R.color.system_neutral1_900).map(::c)
+    return remember(all, dark) { Skin(Look.flat(all[0], dark), all.drop(1).map { Color(it) }) }
+}
 
 private val noise: ImageBitmap by lazy {
     val n = 160; val r = java.util.Random(7)

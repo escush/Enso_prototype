@@ -9,7 +9,27 @@
     const all = films(), full = document.fullscreenElement;
     return (full && (full.matches("video") ? full : full.querySelector("video"))) || all.find(v => !v.paused && !v.ended && !v.muted) || all.find(v => !v.paused && !v.ended) || all.filter(shown).sort((a, b) => box(b).width * box(b).height - box(a).width * box(a).height)[0];
   };
-  const state = v => ({ on: true, playing: !v.paused, rate: v.playbackRate, loop: v.loop, at: v.currentTime, length: Number.isFinite(v.duration) ? v.duration : 0 });
+  // 유튜브는 전체 화면이 될 때 영상의 자리를 먼저 재고 그다음에 화면을 채워요. 크기가 바뀌었다는 소식이 그 뒤에 와야 자리를 다시 재는데,
+  // 엔진은 화면을 먼저 키워서 소식이 앞서 갈 때가 있어요. 그러면 영상이 위쪽에 남아요. 그래서 다 바뀐 뒤에 한 번 더 알려요.
+  let lift = null, wait = 0;
+  // 그래도 위쪽에 남아 있으면 가운데로 옮겨요. 화면이 돌아가거나 전체 화면이 끝나면 유튜브가 정한 자리로 되돌리고 다시 봐요.
+  const center = () => {
+    if (lift && lift.v.style.top === lift.to) lift.v.style.top = lift.from; lift = null; clearTimeout(wait);
+    if (!document.fullscreenElement || !/(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname)) return;
+    wait = setTimeout(() => {
+      const v = document.fullscreenElement?.querySelector("video"); if (!v) return;
+      const r = box(v), rest = innerHeight - r.bottom; if (r.width < innerWidth * .9 || Math.abs(r.top) > 2 || rest < innerHeight * .12) return;
+      const from = v.style.top; v.style.top = (parseFloat(from) || 0) + rest / 2 + "px"; lift = { v, from, to: v.style.top };
+    }, 900);
+  };
+  addEventListener("resize", center, true);
+  document.addEventListener("fullscreenchange", () => {
+    center(); const el = document.fullscreenElement; if (!el || el.matches("video,iframe,frame")) return;
+    const tell = () => { if (document.fullscreenElement === el) window.dispatchEvent(new Event("resize")); };
+    requestAnimationFrame(() => requestAnimationFrame(tell)); setTimeout(tell, 350);
+  }, true);
+  const texts = v => [...v.textTracks].filter(t => /^(subtitles|captions)$/.test(t.kind));
+  const state = v => ({ on: true, playing: !v.paused, rate: v.playbackRate, loop: v.loop, at: v.currentTime, length: Number.isFinite(v.duration) ? v.duration : 0, live: v.duration === Infinity, src: (v.currentSrc || v.src) && web(v.currentSrc || v.src) || "", wait: v.readyState < 3 && !v.paused, texts: texts(v).map(t => ({ name: t.label || t.language, on: t.mode === "showing" })) });
   // 유튜브에서 연 창(댓글, 설명, 메뉴)마다 뒤에 깔리는 막. 막 안에 유튜브가 만든 닫기 버튼이 있어요.
   const seen = el => el.getClientRects().length > 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
   const open = () => [...document.querySelectorAll(".ytWebScrimHiddenButton")].filter(b => seen(b.parentElement)).pop() || [...document.querySelectorAll("ytm-engagement-panel")].filter(seen).pop()?.querySelector(".engagement-panel-section-list-header button");
@@ -75,7 +95,8 @@
       return { page: [...list, ...[...new Set(early)].slice(0, 12).map(url => ({ url, poster: null, length: 0, audio: false }))] };
     },
     media(m) {
-      const v = film(); if (!v) return undefined;
+      const v = m.player ? globalThis.pip?.film() : film(); if (!v) return undefined;
+      if (m.op === "text") texts(v).forEach((t, i) => { t.mode = i === m.value ? "showing" : "disabled"; });
       if (m.op === "rate") { v.defaultPlaybackRate = v.playbackRate = m.value; v.preservesPitch = true; }
       if (m.op === "loop") v.loop = m.value;
       if (m.op === "by") v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - .2, v.currentTime + m.value));
@@ -83,6 +104,7 @@
       if (m.op === "toggle") v.paused ? v.play() : v.pause();
       return state(v);
     },
+    player(m) { globalThis.pip?.player(m, film); return undefined; },
     read() {
       const kinds = "p,h1,h2,h3,h4,h5,li,blockquote,dd,dt,figcaption,pre";
       const score = el => [...el.querySelectorAll(":scope p")].reduce((n, p) => n + p.innerText.length, 0);
@@ -213,16 +235,38 @@
       const head = copy.querySelector("head"), meta = document.createElement("meta"); meta.setAttribute("charset", "utf-8"); head?.prepend(meta);
       return `<!DOCTYPE html>\n<!-- ${location.href.replace(/--/g, "%2D%2D")} ${new Date().toISOString()} -->\n` + copy.outerHTML;
     },
+    // 고정한 탭의 새 소식처럼, 이 사이트의 로그인이 있어야 보이는 것을 같은 사이트에서만 받아 와요.
+    async fetch(m) {
+      if (new URL(m.href).origin !== location.origin) return null;
+      const r = await fetch(m.href, { credentials: "include", ...(m.body != null && { method: "POST", body: m.body, headers: { "Content-Type": "application/json" } }) });
+      return JSON.stringify({ status: r.status, url: r.url, text: await r.text() });
+    },
     size() { const el = document.documentElement; return { width: el.clientWidth, height: Math.max(el.scrollHeight, document.body?.scrollHeight || 0), scale: devicePixelRatio }; },
+  };
+  // 링크를 글랜스로 여는 키와, 글자를 치기 시작하면 바로 찾을지. 키보드를 쓰기 전에는 물어보지 않아요.
+  let ways = null;
+  const learn = () => ways = browser.runtime.sendMessage({ type: "ways" }).then(w => ways = w, () => ways = null);
+  addEventListener("click", e => {
+    if (!e.isTrusted || e.button || !ways?.glance || !e[ways.glance + "Key"] || ["ctrl", "alt", "shift", "meta"].some(k => k !== ways.glance && e[k + "Key"])) return;
+    const a = e.composedPath().find(n => n.localName === "a" && n.href), url = a && web(a.href); if (!url) return;
+    e.preventDefault(); e.stopImmediatePropagation(); browser.runtime.sendMessage({ type: "glance", url });
+  }, true);
+  const begin = e => {
+    const at = e.composedPath()[0]; if (at?.isContentEditable || at?.matches?.("input,textarea,select,[role=textbox],[role=application]")) return;
+    setTimeout(async () => { if (!e.defaultPrevented && (await ways)?.seek) browser.runtime.sendMessage({ type: "seek", text: e.key }); });
   };
   // 단축키를 사이트가 먼저 쓰게 해요. 사이트가 쓰지 않은 키만 앱이 받아요.
   addEventListener("keydown", e => {
-    if (!e.isTrusted || !e.ctrlKey || e.altKey || /^(Control|Shift|Alt|Meta)$/.test(e.key)) return;
+    if (!e.isTrusted) return;
+    if (!ways) learn();
+    if (/^(Control|Shift|Alt|Meta)$/.test(e.key)) return;
+    if (!e.ctrlKey && !e.altKey && !/^F\d+$/.test(e.key)) { if (e.key.length === 1 && e.key !== " " && !e.metaKey) begin(e); return; }
     const write = e.composedPath()[0]?.isContentEditable && !e.shiftKey && (/^[biu]$/i.test(e.key) || [66, 73, 85].includes(e.keyCode));
     setTimeout(() => browser.runtime.sendMessage({ type: "key", used: e.defaultPrevented || !!write }).catch(() => {}));
   }, true);
-  const wide = new Set(["videos", "media", "insert", "images", "address", "mini"]);
+  const wide = new Set(["videos", "media", "insert", "images", "address", "mini", "player"]);
   browser.runtime.onMessage.addListener(m => {
+    if (m.type === "ways") { ways = m; return; }
     // 프레임 안에 있는 영상의 자리를 이 페이지의 자리로 바꿔요.
     if (m.type === "where") {
       const f = [...document.querySelectorAll("iframe,frame,object,embed")].find(f => browser.runtime.getFrameId(f) === m.frame); if (!f) return;

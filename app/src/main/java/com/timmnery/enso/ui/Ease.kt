@@ -30,12 +30,12 @@ fun EaseScreen() {
     Frame(L("접근성")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Head(L("영상"))
-            Item(L("영상 자동 재생"), if (m.auto) L("페이지를 열면 영상이 저절로 재생돼요") else L("직접 누르기 전에는 영상이 재생되지 않아요"), Ic.play) { Switch(m.auto) { on -> set { it.copy(auto = on, loud = on && it.loud) }; again() } }
+            Item(L("영상 자동 재생"), if (m.auto) L("페이지를 열면 영상이 저절로 재생돼요") else L("직접 누르기 전에는 영상이 재생되지 않아요")) { Switch(m.auto) { on -> set { it.copy(auto = on, loud = on && it.loud) }; again() } }
             if (m.auto) Item(L("소리 나는 영상도"), L("꺼 두면 소리 없는 영상만 저절로 재생돼요"), Ic.sound) { Switch(m.loud) { on -> set { it.copy(loud = on) }; again() } }
             Head(L("보기"))
-            Item(L("글자 크기"), null, Ic.size, onClick = { ui.sheet = Sheet.Size }) { Label(if (m.text == 0) L("폰 설정") else "${m.text}%", ink.cardFaint, size = 14.sp) }
-            Item(L("움직임 줄이기"), L("페이지의 움직이는 효과를 줄여 달라고 사이트에 알려요"), Ic.still) { Switch(m.calm) { on -> set { it.copy(calm = on) }; again() } }
-            Item(L("화면 필터"), if (m.filter > 0 || m.warm) L("켜짐") else L("화면을 더 어둡게 하거나 따뜻한 색으로 바꿔요"), Ic.drop, onClick = { ui.sheet = Sheet.Filter })
+            Item(L("크기와 글꼴"), onClick = { ui.sheet = Sheet.Size }) { Label(if (m.text == 0) L("폰 설정") else "${m.text}%", ink.cardFaint, size = 14.sp) }
+            Item(L("움직임 줄이기"), L("움직이는 효과를 줄여 달라고 사이트에 알려요")) { Switch(m.calm) { on -> set { it.copy(calm = on) }; again() } }
+            Item(L("화면 필터"), if (m.filter > 0 || m.warm) L("켜짐") else L("화면을 더 어둡게 하거나 따뜻한 색으로 바꿔요"), onClick = { ui.sheet = Sheet.Filter })
         }
     }
 }

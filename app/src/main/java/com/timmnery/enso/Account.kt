@@ -10,6 +10,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -45,6 +46,7 @@ import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.fxa.manager.SCOPE_PROFILE
 import mozilla.components.service.fxa.manager.SCOPE_SESSION
 import mozilla.components.service.fxa.manager.SCOPE_SYNC
+import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.fxa.sync.GlobalSyncableStoreProvider
 import mozilla.components.service.fxa.sync.SyncReason
 
@@ -52,6 +54,8 @@ import mozilla.components.service.fxa.sync.SyncReason
 data class SyncView(
     val signedIn: Boolean = false, val email: String? = null, val needsLogin: Boolean = false,
     val busy: Boolean = false, val result: SyncResult? = null, val error: String? = null,
+    /** 설정을 맞춘 결과. 맞추지 않기로 했으면 null이에요. */
+    val prefs: PrefResult? = null,
 )
 
 private object Entry : FxAEntryPoint { override val entryName = "enso" }
@@ -97,6 +101,11 @@ class Account(private val app: Application, private val core: Core) : SyncHost {
         GlobalSyncableStoreProvider.configureStore(SyncEngine.Addresses to core.wallet.store)
         // 목록이 바뀌면 조금 기다렸다가 올려요.
         core.scope.launch { core.side.map { it.library }.distinctUntilChanged { a, b -> a === b }.drop(1).debounce(4_000).collect { if (view.value.signedIn && core.side.value.changes().size > 0) sync() } }
+        // 젠과 함께 쓰는 설정을 바꿨을 때도 올려요.
+        core.scope.launch {
+            combine(core.local, core.side) { l, s -> core.settings.mine(l, s.syncsNormalTabs) }.distinctUntilChanged().drop(1).debounce(4_000)
+                .collect { now -> val base = core.settings.prefState.base; if (view.value.signedIn && core.local.value.tune && base != null && now.any { (k, v) -> k in base && base[k] != v }) sync() }
+        }
     }
 
     /** 저장해 둔 연결을 되살려요. 첫 화면이 뜬 다음에 해요. */
@@ -124,23 +133,29 @@ class Account(private val app: Application, private val core: Core) : SyncHost {
         else core.scope.launch { delay(800); known.join(); if (now() - marked > 5 * 60_000) marks(all = true); while (true) { if (view.value.signedIn) sync(); delay(5 * 60_000) } }
     }
 
-    fun sync(turnOn: Boolean = false, user: Boolean = false): Job = core.scope.launch {
+    /** @param settings PC 젠에서 꺼져 있는 설정 동기화를 켤지. PC에서도 함께 켜져요. */
+    fun sync(turnOn: Boolean = false, user: Boolean = false, settings: Boolean = false): Job = core.scope.launch {
         if (!lock.tryLock()) return@launch
+        val mine = core.side.value.let { s -> if (s.joining) s.library.tabs.map { it.id }.toSet() else null }
         try {
             view.update { it.copy(busy = true, error = null) }
             val auth = test ?: auth()
             if (auth == null) { view.update { it.copy(needsLogin = true) }; return@launch }
             val result = withContext(Dispatchers.IO) {
-                try { SpacesSync(this@Account) { Log.d(it) }.run(Storage(UrlHttp, auth), auth.syncKey, turnOn) }
+                try { exchange(auth, turnOn, settings) }
                 catch (e: SyncAuthException) {
                     if (test != null) throw e
                     manager.authenticatedAccount()?.authErrorDetected()
-                    val again = auth() ?: throw e
-                    SpacesSync(this@Account) { Log.d(it) }.run(Storage(UrlHttp, again), again.syncKey, turnOn)
+                    exchange(auth() ?: throw e, turnOn, settings)
                 }
             }
             core.browser.afterSync()
-            view.update { it.copy(result = result, needsLogin = false) }
+            view.update { it.copy(result = result.first, prefs = result.second, needsLogin = false) }
+            // 처음에는 젠의 목록을 그대로 가져와요. 폰에만 있던 탭이 어디로 갔는지 알려 줘요.
+            if (mine != null && !core.side.value.joining) {
+                val kept = core.side.value.library.let { l -> l.tabs.count { it.id in mine && l[l.spaceOf(it.id)]?.mobile == true } }
+                core.browser.note(if (kept > 0) L("PC 젠의 목록을 가져왔어요. 폰에 있던 탭 {0}개는 모바일 스페이스에 있어요", kept) else L("PC 젠의 목록을 가져왔어요"))
+            }
             if (test == null && (user || turnOn)) manager.syncNow(SyncReason.User)
         } catch (e: SyncAuthException) { view.update { it.copy(needsLogin = true) }
         } catch (e: SyncServerException) { view.update { it.copy(error = L("서버가 바빠요. 잠시 뒤 다시 맞출게요")) }
@@ -148,6 +163,24 @@ class Account(private val app: Application, private val core: Core) : SyncHost {
         } catch (e: IOException) { view.update { it.copy(error = L("인터넷에 연결되지 않았어요")) }
         } finally { view.update { it.copy(busy = false) }; lock.unlock() }
     }
+
+    /**
+     * 탭 목록을 먼저 맞추고, 그다음에 설정을 맞춰요. 설정에서 문제가 생겨도 탭 목록은 그대로 맞춰져요.
+     * 처음 연결할 때만 설정이 먼저예요. 고정하지 않은 탭까지 맞출지를 젠이 정한 대로 알고 시작해야 해서요.
+     */
+    private fun exchange(auth: SyncAuth, turnOn: Boolean, settings: Boolean): Pair<SyncResult, PrefResult?> {
+        val storage = Storage(UrlHttp, auth); val spaces = SpacesSync(this) { Log.d(it) }
+        fun prefs() = if (!core.local.value.tune) null else try { PrefsSync(core.settings) { Log.d(it) }.run(storage, auth.syncKey, settings) } catch (e: SyncAuthException) { throw e } catch (e: Exception) { Log.w(e); view.value.prefs }
+        if (spaces.claim(storage).joining) { val first = prefs(); return spaces.run(storage, auth.syncKey, turnOn) to first }
+        return spaces.run(storage, auth.syncKey, turnOn) to prefs()
+    }
+
+    /** 설정을 따로 쓰기로 했을 때. 다시 맞추면 처음처럼 PC 젠이 기준이에요. */
+    fun forget() { core.browser.set { it.copy(matched = null) }; view.update { it.copy(prefs = null) } }
+
+    /** 방문 기록, 북마크처럼 종류마다 맞출지. PC 젠의 ‘동기화할 항목’과 같은 자리라서 PC에서도 함께 바뀌어요. */
+    fun engines(): Map<SyncEngine, Boolean> = SyncEnginesStorage(app).getStatus()
+    fun engine(e: SyncEngine, on: Boolean): Job = core.scope.launch { runCatching { manager.setEngineEnabled(e, on) }.onFailure { Log.w(it) } }
 
     private var marked = 0L
     private fun now() = android.os.SystemClock.elapsedRealtime() + 5 * 60_000
@@ -187,7 +220,7 @@ class Account(private val app: Application, private val core: Core) : SyncHost {
 
     fun closeLogin() { if (core.store.state.findCustomTab(LOGIN) != null) core.store.dispatch(CustomTabListAction.RemoveCustomTabAction(LOGIN)) }
 
-    suspend fun logout() { manager.logout(); update { it.forgetServer().copy(account = null, syncId = null) } }
+    suspend fun logout() { manager.logout(); update { it.leave() } }
 
     companion object {
         const val LOGIN = "login"

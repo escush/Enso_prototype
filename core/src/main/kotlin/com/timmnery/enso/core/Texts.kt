@@ -32,3 +32,20 @@ object Texts {
         best?.second?.takeIf { it.isNotBlank() }
     }.getOrNull()
 }
+
+private val PAIRS = listOf("을" to "를", "은" to "는", "이" to "가", "과" to "와", "으로" to "로")
+
+/** 이름 뒤에 붙는 조사. 받침이 있으면 앞, 없으면 뒤의 것을 써요. 영어와 숫자는 소리로 어림해요. */
+fun josa(word: String, particle: String): String {
+    val pair = PAIRS.firstOrNull { particle == it.first || particle == it.second } ?: return particle
+    val end = word.trimEnd { !it.isLetterOrDigit() }.lowercase().replace(SILENT, "$1"); val c = end.lastOrNull() ?: return particle
+    val hangul = c in '가'..'힣'
+    val closed = if (hangul) (c - '가') % 28 != 0 else CLOSED.containsMatchIn(end)
+    // ㄹ 받침은 ‘으로’가 아니라 ‘로’예요.
+    val l = if (hangul) (c - '가') % 28 == 8 else c in "l178"
+    return if (closed && !(l && pair.first == "으로")) pair.first else pair.second
+}
+/** Home, Google처럼 소리 나지 않는 끝의 e. */
+private val SILENT = Regex("([mnl])e$")
+/** 우리말로 읽으면 받침으로 끝나는 영어와 숫자. */
+private val CLOSED = Regex("([lmn013678]|ng|[aeiou][bcpt]|[aeiou]pp|ck|ook)$(?<!hub)")

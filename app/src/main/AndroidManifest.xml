@@ -15,6 +15,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 영상을 TV로 보내는 동안 이어 두고, 집 안의 TV를 찾고, 화면이 꺼져도 영상을 건네주려면 필요해요. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- 패스키를 폰의 비밀번호 앱에 물어볼 때 어느 사이트인지 알려 주려면 필요해요. -->
     <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
@@ -50,7 +55,7 @@
 
         <activity
             android:name=".MainActivity"
-            android:configChanges="keyboard|keyboardHidden|mcc|mnc|orientation|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|density|navigation|touchscreen"
+            android:configChanges="keyboard|keyboardHidden|mcc|mnc|orientation|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|density|navigation|touchscreen|colorMode|fontScale|fontWeightAdjustment"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
@@ -101,6 +106,10 @@
             </intent-filter>
         </activity>
 
+        <!-- 설치한 웹앱의 창. 앱마다 하나씩 따로 떠요. -->
+        <activity android:name=".Solo" android:exported="false" android:documentLaunchMode="intoExisting" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:configChanges="keyboard|keyboardHidden|mcc|mnc|orientation|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|density|navigation|touchscreen|colorMode|fontScale|fontWeightAdjustment" />
+        <receiver android:name=".Pinned" android:exported="false" />
+
         <activity android:name=".Again" android:exported="false" android:excludeFromRecents="true" android:process=":again" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- 예약 작업 준비는 켤 때마다 하지 않고, 처음 쓸 때 App이 해요. -->
@@ -109,6 +118,7 @@
         </provider>
 
         <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name=".CastService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <service android:name=".KeepService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".LiveService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="web push connection" />

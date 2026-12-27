@@ -126,6 +126,8 @@ fun Dock(skin: Skin, full: Size, id: String?, deep: Boolean) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = PANEL).fillMaxWidth().padding(horizontal = 6.dp)) {
                 val two = page && mine.bar == "two"
                 Row(Modifier.fillMaxWidth().height(BAR), verticalAlignment = Alignment.CenterVertically) {
+                    // 펼친 화면에서 사이드바를 접어 두면 다시 펴는 버튼이 저절로 나와요. 하단 바에 직접 놓아 두었으면 그것만 보여요.
+                    if (ui.wide && (!page || "sidebar" !in if (two) mine.second else mine.left + mine.right)) ToolButton("sidebar", id)
                     if (page && !two) mine.left.forEach { ToolButton(it, id) }
                     Pill(Modifier.weight(1f).padding(horizontal = 4.dp).then(if (id != null && mine.swipe != "none") side(mine.swipe) else Modifier), id, more = !two && "menu" !in mine.left + mine.right || two && "menu" !in mine.second)
                     if (!page) ToolButton("menu", null) else if (!two) mine.right.forEach { ToolButton(it, id) }

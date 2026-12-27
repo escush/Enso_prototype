@@ -126,10 +126,12 @@ class Loads(private val core: Core) {
 
     fun start() {
         val net = app.getSystemService(ConnectivityManager::class.java)
-        metered.value = net.isActiveNetworkMetered
+        metered.value = net.isActiveNetworkMetered; var cut = net.activeNetwork == null
         net.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, c: NetworkCapabilities) { metered.value = !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
-            override fun onLost(network: Network) { metered.value = true }
+            override fun onLost(network: Network) { metered.value = true; cut = true }
+            // 끊겼다가 다시 이어지면, 그사이 열지 못한 페이지를 다시 열어요.
+            override fun onAvailable(network: Network) { if (cut) { cut = false; core.scope.launch { delay(900); core.browser.online() } } }
         })
         // 와이파이가 되면 기다리던 것을 받아요.
         core.scope.launch { combine(metered, front, core.local.map { it.waiting.isNotEmpty() }) { m, f, any -> !m && f && any }.distinctUntilChanged().collect { go -> if (go) { delay(1_500); if (!metered.value) core.local.value.waiting.forEach(::now) } } }

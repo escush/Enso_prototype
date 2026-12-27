@@ -29,6 +29,8 @@ data class Rec(val id: String, val kind: String, val data: JsonObject) {
     val essential get() = isTab && bool("essential")
     /** 젠은 `pinned`가 false일 때만 일반 탭으로 봐요. 닫을 때 목록에서 지워도 되는 것은 일반 탭뿐이라, 에센셜은 어떤 기록이 와도 빼요. */
     val normal get() = (isTab || kind == Kind.SPLIT) && !bool("essential") && data["pinned"].let { it is JsonPrimitive && it.booleanOrNull == false }
+    /** 모바일 스페이스인지. */
+    val mobile get() = kind == Kind.SPACE && Library.isMobile(id)
     val space get() = if (kind == Kind.SPACE) id else str("workspaceUuid")
     val folder get() = if (kind == Kind.FOLDER) str("parentFolderId") else str("folderId")
 }

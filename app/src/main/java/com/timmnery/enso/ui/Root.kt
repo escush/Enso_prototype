@@ -1,9 +1,13 @@
 package com.timmnery.enso.ui
 
+import com.timmnery.enso.Zen
+import com.timmnery.enso.get
 import com.timmnery.enso.L
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -22,9 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -32,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timmnery.enso.Note
+import com.timmnery.enso.on
 import com.timmnery.enso.tube
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -48,15 +55,19 @@ fun Root() {
     val lib = library(); val local by b.local.collectAsState(); val secret by b.secret.collectAsState()
     val space = lib[local.space]?.takeIf { it.kind == com.timmnery.enso.core.Kind.SPACE } ?: lib.spaces.first()
     val dark = local.dark ?: isSystemInDarkTheme()
-    val skin = rememberSkin(if (secret) SECRET else space.data["theme"], secret || dark)
-    SideEffect { activity.bars(skin.look.dark) }
+    val skin = rememberSkin(if (secret) SECRET else space.data["theme"], secret || dark, !secret && local.mine.tone == "phone")
     val px = LocalDensity.current
+    SideEffect { ui.core.gloom.value = dark; ui.core.density.value = px.density }
     val gate by ui.core.guard.locked.collectAsState()
     // 잠긴 비밀 탭으로 가면 지문 창이 바로 떠요.
     val veil = secret && veiled()
     LaunchedEffect(veil, gate) { if (veil && !gate) ui.door { } }
-    CompositionLocalProvider(LocalInk provides skin.ink, LocalMine provides local.mine) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalInk provides skin.ink, LocalMine provides local.mine.on(ui.wide), LocalZen provides local.zen) {
+        val flex = flexed()
+        Box(Modifier.fillMaxSize()) {
+        if (flex != null) FlexPanel(Modifier.fillMaxSize().padding(top = with(px) { flex.bottom.toDp() }))
+        // 반쯤 접으면 위쪽 절반만 써요. 아래쪽 끝의 시스템 막대는 조작판 자리라서 여기서는 비워 두지 않아요.
+        BoxWithConstraints(if (flex != null) Modifier.fillMaxWidth().height(with(px) { flex.top.toDp() }).consumeWindowInsets(PaddingValues(bottom = 2000.dp)) else Modifier.fillMaxSize()) {
             val full = with(px) { Size(maxWidth.toPx(), maxHeight.toPx()) }
             val wide = maxWidth >= 600.dp
             SideEffect { ui.wide = wide }
@@ -66,10 +77,21 @@ fun Root() {
             val blank = blank()
             Backdrop(skin, Modifier.fillMaxSize())
 
-            val docked = wide && !local.compact && !ui.full
+            // 링크를 나란히 볼 때 자리가 좁으면 사이드바가 비켜서 두 칸을 좌우로 놓아요. 사이드바 버튼을 누르면 다시 나와요.
+            val pair = if (shown.size == 2) lib.splitWith(id!!) else null
+            val aside = pair?.id?.takeIf { wide && !local.compact && it in local.aside && it != ui.firm && pair.str("gridType") == "vsep" && maxWidth >= 520.dp && maxWidth - local.sidebarWidth.dp < 530.dp && maxHeight > maxWidth - local.sidebarWidth.dp }
+            SideEffect { ui.tuck = aside }
+            val docked = wide && !local.compact && aside == null && !ui.full
+            // 사이드바가 없으면 시작 페이지의 배경을 시계 뒤까지 깔아요. 펼친 화면에서 사이드바를 접었을 때도 같아요.
+            val dim = local.mine.home.dim().takeIf { !docked && blank && !b.hidden(space.id) }
+            if (dim != null) Ground(local.mine.home)
+            SideEffect { activity.bars(dim ?: skin.look.dark) }
             Follow(ui)
+            // 접고 펼칠 때 페이지는 한 번에 제 크기로 바뀌고, 사이드바와 아래 막대만 미끄러져 들어와요. 페이지를 조금씩 늘리면 매번 다시 그려서 끊겨요.
+            val side = remember { Animatable(if (docked) 1f else 0f) }
+            LaunchedEffect(docked) { if (docked) ui.drawer = false; side.animateTo(if (docked) 1f else 0f, tween(300, easing = FastOutSlowInEasing)) }
             val typing by remember { derivedStateOf { ui.board.page > 0 } }
-            val bar = if (docked || ui.full) 0.dp else local.mine.height(id != null || blank)
+            val bar = if (docked || ui.full) 0.dp else local.mine.on(wide).height(id != null || blank)
             // 움직이는 중간값은 여기서 읽지 않아요. 읽으면 스크롤할 때마다 화면 전체를 다시 짜게 돼요. 그리는 쪽에서만 읽어요.
             LaunchedEffect(Unit) { snapshotFlow { ui.hidden }.collectLatest { off -> animate(ui.hide, if (off) 1f else 0f, animationSpec = tween(200)) { v, _ -> ui.hide = v } } }
             // 화면을 꽉 채우기로 했으면 페이지를 맨 위까지 그려요. 시계를 숨겼으면 카메라 구멍 자리도 써요.
@@ -81,7 +103,9 @@ fun Root() {
 
             SideEffect { ui.board.base = insets.getBottom(px) }
             Row(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
-                if (docked) Sidebar((if (tall) Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets(top = 10.dp))) else Modifier).width(local.sidebarWidth.dp).fillMaxHeight(), docked = true)
+                val right = local[Zen.right]
+                @Composable fun Side() = Sidebar(Modifier.zIndex(1f).graphicsLayer { translationX = (side.value - 1f) * size.width * if (right) -1 else 1; alpha = side.value }.then(if (tall) Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets(top = 10.dp))) else Modifier).width(local.sidebarWidth.dp).fillMaxHeight(), docked = true)
+                if (docked && !right) Side()
                 val drop by animateDpAsState(if (ui.low && id != null && !ui.full && !typing) this@BoxWithConstraints.maxHeight * .4f else 0.dp, label = "low")
                 // 페이지의 하단 바 자리. 자판이 올라오면 이만큼은 자판 뒤에 두어서, 페이지는 막대가 그대로 있는 줄 알아요.
                 val under = if (deep && bar > 0.dp) bar + with(px) { WindowInsets.navigationBars.getBottom(this).toDp() } else bar
@@ -90,27 +114,31 @@ fun Root() {
                     when {
                         hidden -> Locked(space)
                         id != null -> Pages(id, shown, skin, full, under, if (ui.full || tall) 0.dp else local.mine.corner.dp, if (docked && !tall) local.mine.corner.dp else 0.dp,
-                            Modifier.fillMaxSize().then(if (docked && !tall) Modifier.padding(top = 6.dp, end = 8.dp, bottom = 8.dp) else Modifier))
+                            Modifier.fillMaxSize().then(if (docked && !tall) Modifier.padding(start = if (right) 8.dp else 0.dp, top = 6.dp, end = if (right) 0.dp else 8.dp, bottom = 8.dp) else Modifier))
                         docked && veil -> Veiled()
                         blank || docked && !secret && local.mine.tab == "page" -> if (b.hidden(space.id)) Locked(space) else Start(space, docked, if (docked) 0.dp else bar)
                         docked -> Blank(space.str("name").orEmpty())
                         else -> Unit
                     }
-                    if (docked) Grip(local.sidebarWidth) { w -> b.set { it.copy(sidebarWidth = w) } }
+                    if (docked) Grip(local.sidebarWidth, right) { w -> b.set { it.copy(sidebarWidth = w) } }
                 }
+                if (docked && right) Side()
             }
             if (tall && !m.clean) Veil(skin.look.dark)
-            if (!docked && !ui.full) Dock(skin, full, id, deep)
+            if (!docked && !ui.full) Box(Modifier.graphicsLayer { translationY = side.value * 96.dp.toPx() }) { Dock(skin, full, id, deep) }
             if (ui.low && id != null && !ui.full) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(maxHeight * .4f).pointerInput(Unit) { detectTapGestures { ui.low = false } }, Alignment.Center) { Icon(Ic.up, skin.ink.faint, 26.dp, L("한 손 모드 끄기")) }
             Glance(wide)
+            ui.player?.let { Film(it, flex != null) }
             MiniVideo(shown, if (docked) 16.dp else bar + 12.dp, if (docked) 0.dp else bar, ui.drawer && !docked)
             Logins()
             Screens(skin, wide)
             Sheets(wide)
             if (id != null && !ui.full) SpeakBar(if (docked) 12.dp else bar + 10.dp, if (docked) 0.dp else bar)
+            if (!ui.full) TvBar(if (docked) 12.dp else bar + 10.dp, if (docked) 0.dp else bar)
             Notes(if (docked) 16.dp else bar + 12.dp)
             Shade(local.mine)
             if (gate) Gate(skin)
+        }
         }
     }
     Back(b.glance.collectAsState().value != null)
@@ -128,8 +156,8 @@ private fun Back(glance: Boolean) {
         val tab = b.live(id)
         when {
             tab?.content?.canGoBack == true -> b.step(id)
-            tab != null && tab.source is SessionState.Source.External -> { b.close(id); activity.moveTaskToBack(true) }
-            tab?.parentId?.let(b::live) != null -> b.close(id)
+            tab != null && tab.source is SessionState.Source.External -> { b.away(id); activity.moveTaskToBack(true) }
+            tab?.parentId?.let(b::live) != null && b.local.value[Zen.backClose] && b.lib[id]?.normal != false -> b.away(id)
             else -> activity.moveTaskToBack(true)
         }
     }
@@ -137,12 +165,12 @@ private fun Back(glance: Boolean) {
         val tab = b.current
         when {
             ui.sheet != null -> { val s = ui.sheet; ui.sheet = null; if (s is Sheet.Download) s.no(); if (s is Sheet.Permission) s.done(false) }
-            ui.screens.isNotEmpty() -> if (ui.screens.last() != Screen.Welcome) ui.screens.removeAt(ui.screens.lastIndex) else activity.moveTaskToBack(true)
+            ui.screens.isNotEmpty() -> if (ui.screens.last() != Screen.Welcome) ui.leaf() else activity.moveTaskToBack(true)
             ui.full -> activity.leaveFullscreen()
             glance -> {
                 val g = b.glance.value?.let(b::live); val file = ui.file?.takeIf { g?.content?.url?.startsWith("content:") != false }
-                if (file != null) activity.shut(file) else if (g == null) b.closeGlance()
-                else b.back(g.id) { if (b.live(g.id)?.content?.canGoBack == true) b.step(g.id) else b.closeGlance() }
+                if (file != null) activity.shut(file) else if (g == null) activity.unglance()
+                else b.back(g.id) { if (b.live(g.id)?.content?.canGoBack == true) b.step(g.id) else activity.unglance() }
             }
             ui.drawer -> ui.drawer = false
             zapping != null -> ui.core.boosts.zap(zapping!!, false)
@@ -169,8 +197,8 @@ private fun BoxScope.Veil(dark: Boolean) {
 
 /** 앱 잠금 화면. 풀 때까지 아무것도 보이거나 눌리지 않아요. */
 @Composable
-private fun Gate(skin: Skin) {
-    val ink = LocalInk.current; val activity = LocalActivity.current; val focus = LocalFocusManager.current
+internal fun Gate(skin: Skin) {
+    val ink = LocalInk.current; val activity = LocalStage.current; val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { focus.clearFocus(); activity.enter() }
     Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) { Backdrop(skin, Modifier.fillMaxSize()) }
     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -216,18 +244,18 @@ fun Veiled() {
 
 /** 사이드바와 페이지 사이를 끌어서 폭을 바꿔요. */
 @Composable
-private fun BoxScope.Grip(width: Int, change: (Int) -> Unit) {
+private fun BoxScope.Grip(width: Int, right: Boolean, change: (Int) -> Unit) {
     val now by rememberUpdatedState(width); val set by rememberUpdatedState(change)
     var sum by remember { mutableFloatStateOf(0f) }
-    Box(Modifier.align(Alignment.CenterStart).offset(x = (-8).dp).width(14.dp).fillMaxHeight().pointerInput(Unit) {
-        detectHorizontalDragGestures(onDragStart = { sum = now.toFloat() }) { c, d -> c.consume(); sum += d.toDp().value; set(sum.toInt().coerceIn(200, 380)) }
+    Box(Modifier.align(if (right) Alignment.CenterEnd else Alignment.CenterStart).offset(x = if (right) 8.dp else (-8).dp).width(14.dp).fillMaxHeight().pointerInput(right) {
+        detectHorizontalDragGestures(onDragStart = { sum = now.toFloat() }) { c, d -> c.consume(); sum += d.toDp().value * if (right) -1 else 1; set(sum.toInt().coerceIn(200, 380)) }
     })
 }
 
 /** 저장된 계정으로 로그인하기. 키보드 바로 위에 떠요. */
 @Composable
-private fun Logins() {
-    val ui = LocalUi.current; val ink = LocalInk.current; val activity = LocalActivity.current
+internal fun Logins() {
+    val ui = LocalUi.current; val ink = LocalInk.current; val activity = LocalStage.current
     if (ui.logins.isEmpty() && ui.cards.isEmpty() && ui.places.isEmpty()) return
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
         Column(Modifier.over().padding(10.dp).widthIn(max = 460.dp).fillMaxWidth().shadow(18.dp, RoundedCornerShape(18.dp)).background(ink.card, RoundedCornerShape(18.dp)).padding(6.dp)) {
@@ -239,10 +267,10 @@ private fun Logins() {
 }
 
 @Composable
-private fun Notes(up: androidx.compose.ui.unit.Dp) {
+internal fun Notes(up: androidx.compose.ui.unit.Dp) {
     val ui = LocalUi.current
     var note by remember { mutableStateOf<Note?>(null) }; var show by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { ui.browser.notes.collect { note = it; show = true } }
+    LaunchedEffect(Unit) { ui.browser.notes.collect { if (com.timmnery.enso.Stage.front.let { f -> f == null || f === ui }) { note = it; show = true } } }
     LaunchedEffect(note) { if (note != null) { delay((note?.ms ?: 0) * com.timmnery.enso.SLOW); show = false } }
     Box(Modifier.fillMaxSize().over(low = up, gap = 12.dp).padding(horizontal = 14.dp), Alignment.BottomCenter) {
         AnimatedVisibility(show, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {

@@ -41,9 +41,11 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.timmnery.enso.Account
+import com.timmnery.enso.core.PrefResult
 import com.timmnery.enso.core.SyncResult
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
+import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.browser.state.selector.findCustomTab
 
 @Composable
@@ -86,10 +88,12 @@ private fun Step(n: Int, title: String, sub: String) {
     }
 }
 
+private val ENGINES = listOf(SyncEngine.Bookmarks to L("북마크"), SyncEngine.History to L("방문 기록"), SyncEngine.Passwords to L("비밀번호"), SyncEngine.CreditCards to L("카드"), SyncEngine.Addresses to L("주소"))
+
 @Composable
 private fun Status() {
     val ui = LocalUi.current; val account = ui.core.account; val ink = LocalInk.current; val view by account.view.collectAsState(); val side by ui.core.side.collectAsState(); val lib = side.library
-    val scope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope(); val b = ui.browser; val local by b.local.collectAsState(); var engines by remember(view.busy) { mutableStateOf(account.engines()) }
     val ago = side.lastSynced.takeIf { it > 0 }?.let { ((System.currentTimeMillis() - it) / 60_000).let { m -> when { m < 1 -> L("방금 맞췄어요"); m < 60 -> L("{0}분 전에 맞췄어요", m); m < 1440 -> L("{0}시간 전에 맞췄어요", m / 60); else -> L("{0}일 전에 맞췄어요", m / 1440) } } }
     Frame(L("동기화")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -97,6 +101,7 @@ private fun Status() {
                 Label(view.email ?: L("연결됨"), ink.cardText, size = 17.sp, weight = FontWeight.SemiBold)
                 Label(if (view.busy) L("맞추는 중이에요") else view.error ?: when (view.result) {
                     SyncResult.NotSetUp -> L("PC 젠이 아직 한 번도 동기화하지 않았어요. PC에서 젠을 켜 두고 잠시 뒤 다시 눌러 주세요.")
+                    SyncResult.Waiting -> L("PC 젠의 목록을 기다리고 있어요. PC에서 젠을 켜 두면 그 목록을 그대로 가져와요.")
                     SyncResult.SpacesOff -> L("PC 젠에서 사이드바 동기화가 꺼져 있어요. 아래에서 켜면 PC에서도 함께 켜져요.")
                     SyncResult.NeedsUpdate -> L("PC 젠이 더 새로운 방식을 쓰고 있어요. 이 앱을 업데이트해야 해요.")
                     else -> ago ?: L("아직 맞추지 않았어요")
@@ -107,9 +112,15 @@ private fun Status() {
                 else Button(L("지금 맞추기"), Modifier.fillMaxWidth(), enabled = !view.busy) { account.sync(user = true) }
             }
             Spacer(Modifier.height(10.dp))
-            Item(L("고정하지 않은 탭도 맞추기"), L("PC 젠의 설정 → 동기화에서 ‘고정되지 않은 탭 포함’을 켜면 PC에서 연 탭이 여기에도 나와요")) { Switch(side.syncsNormalTabs) { on -> account.update { it.copy(normalTabs = on) }; account.sync() } }
-            Item(L("함께 맞추는 것"), L("방문 기록, 북마크, 비밀번호, 카드, 주소"), Ic.check)
-            Item(L("이 폰의 연결 끊기"), L("탭과 스페이스는 폰에 그대로 남아요"), Ic.close, onClick = { ui.sheet = Sheet.Confirm(L("연결을 끊을까요?"), L("이 폰의 스페이스와 탭은 그대로 남고, PC와 더 이상 맞추지 않아요."), L("연결 끊기")) { scope.launch { account.logout() } } })
+            Item(L("고정하지 않은 탭도 맞추기"), L("PC와 폰에서 열어 둔 탭이 서로 보여요. 켜고 끄면 PC 젠에서도 함께 바뀌어요")) { Switch(side.syncsNormalTabs) { on -> account.update { it.copy(normalTabs = on) }; account.sync() } }
+            Head(L("맞출 항목"))
+            Label(L("PC 젠의 ‘동기화할 항목’과 같은 자리라서, 여기서 바꾸면 PC에서도 함께 바뀌어요"), ink.cardFaint, Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp), size = 13.sp, lines = 3)
+            Item(L("설정"), when { !local.tune -> L("엔소와 젠의 설정을 따로 둬요"); view.prefs == PrefResult.OFF -> L("PC 젠에서 꺼져 있어요. 켜면 PC에서도 함께 켜져요"); view.prefs == PrefResult.WAITING -> L("PC 젠의 설정을 기다리고 있어요"); else -> L("탭, 링크, 검색, 언어 설정을 젠과 똑같이 맞춰요") }) {
+                Switch(local.tune && view.prefs != PrefResult.OFF) { on -> b.set { it.copy(tune = on) }; if (on) account.sync(user = true, settings = true) else account.forget() }
+            }
+            ENGINES.forEach { (engine, name) -> Item(name) { Switch(engines[engine] ?: true) { on -> engines = engines + (engine to on); account.engine(engine, on) } } }
+            Label(L("맞추는 내용은 모두 폰에서 암호로 잠근 뒤에 올려요. 모질라도 볼 수 없어요."), ink.cardFaint, Modifier.padding(horizontal = 20.dp, vertical = 12.dp), size = 13.sp, lines = 3)
+            Item(L("이 폰의 연결 끊기"), L("탭과 스페이스는 폰에 그대로 남아요"), onClick = { ui.sheet = Sheet.Confirm(L("연결을 끊을까요?"), L("이 폰의 스페이스와 탭은 그대로 남고, PC와 더 이상 맞추지 않아요."), L("연결 끊기")) { scope.launch { account.logout() } } })
         }
     }
 }

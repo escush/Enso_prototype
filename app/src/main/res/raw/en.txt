@@ -65,7 +65,6 @@ AdGuard (광고도 막아요)	AdGuard (also blocks ads)
 보호된 영상이라 저장할 수 없어요	This video is protected and can't be saved
 받을 내용이 없어요	There's nothing to download
 동영상을 받지 못했어요	Couldn't download the video
-소리와 화면이 따로인 영상이라 저장할 수 없어요	This video keeps sound and picture separate, so it can't be saved
 읽을 글을 찾지 못했어요	No readable text found
 폰 설정에서 음성 읽기(TTS)를 먼저 켜 주세요	Turn on text-to-speech in your phone settings first
 {0}개까지 둘 수 있어요. 먼저 하나를 빼 주세요	You can have up to {0}. Remove one first
@@ -73,7 +72,6 @@ AdGuard (광고도 막아요)	AdGuard (also blocks ads)
 한 줄	One row
 두 줄	Two rows
 사이드바	Sidebar
-하단 바	Bottom bar
 처음대로	Reset
 길게 누르면: 	Long press: 
 없음	None
@@ -115,7 +113,7 @@ AdGuard (광고도 막아요)	AdGuard (also blocks ads)
 음성 검색	Voice search
 QR 스캔	Scan QR
 이 말로 채우기	Use this text
-링크	Link
+링크	Links
 복사했어요	Copied
 카메라를 허용해야 QR 코드를 찍을 수 있어요	Allow the camera to scan QR codes
 설정	Settings
@@ -149,9 +147,7 @@ PC 젠이 더 새로운 방식을 쓰고 있어요. 이 앱을 업데이트해�
 사이드바 동기화 켜기	Turn on sidebar sync
 지금 맞추기	Sync now
 고정하지 않은 탭도 맞추기	Sync unpinned tabs too
-PC 젠의 설정 → 동기화에서 ‘고정되지 않은 탭 포함’을 켜면 PC에서 연 탭이 여기에도 나와요	Turn on “Include unpinned tabs” in Zen on your PC under Settings → Sync, and tabs you open there show up here too
-함께 맞추는 것	Also synced
-방문 기록, 북마크, 비밀번호, 카드, 주소	History, bookmarks, passwords, cards, addresses
+PC와 폰에서 열어 둔 탭이 서로 보여요. 켜고 끄면 PC 젠에서도 함께 바뀌어요	See the tabs you have open on your PC and phone on both. Changes here also apply in Zen on your PC
 이 폰의 연결 끊기	Disconnect this phone
 탭과 스페이스는 폰에 그대로 남아요	Tabs and Spaces stay on this phone
 연결을 끊을까요?	Disconnect?
@@ -172,7 +168,7 @@ QR 코드를 네모 안에 맞춰 주세요	Line up the QR code inside the squar
 글자 크기	Text size
 폰 설정	Same as phone
 움직임 줄이기	Reduce motion
-페이지의 움직이는 효과를 줄여 달라고 사이트에 알려요	Ask sites to use less animation
+움직이는 효과를 줄여 달라고 사이트에 알려요	Ask sites to use less animation
 화면 필터	Screen filter
 켜짐	On
 화면을 더 어둡게 하거나 따뜻한 색으로 바꿔요	Dim the screen or make its colors warmer
@@ -332,7 +328,6 @@ https:// 로 시작하는 RSS 주소	RSS address starting with https://
 폴더 편집	Edit folder
 스페이스 편집	Edit Space
 스페이스 이름	Space name
-프로필	Profile
 기본	Default
 개인	Personal
 업무	Work
@@ -343,7 +338,6 @@ https:// 로 시작하는 RSS 주소	RSS address starting with https://
 글랜스로 열기	Open in Glance
 새 탭에서 열기	Open in new tab
 새 탭에서 열었어요	Opened in a new tab
-나눠 보기로 열기	Open in split view
 비밀 탭에서 열기	Open in secret tab
 링크 공유	Share link
 이미지 저장	Save image
@@ -397,29 +391,21 @@ https:// 로 시작하는 RSS 주소	RSS address starting with https://
 사이트 이름	Site name
 페이지 제목	Page title
 전체 주소	Full address
-화면	Display
 스페이스 테마	Space theme
 스페이스마다 색과 질감을 바꿔요. PC 젠에도 똑같이 보여요	Change each Space's color and texture. Zen on your PC shows the same
 모서리 둥글기	Corner roundness
 에센셜 한 줄에	Essentials per row
 알아서	Auto
 {0}개	{0}
-앱을 열 때	When the app opens
-마지막에 보던 탭	Last tab
-웹페이지	Web pages
 모든 페이지의 글꼴, 색, 크기를 한 번에 바꿔요	Change the font, colors and size of every page at once
 음량 버튼으로 넘기기	Turn pages with volume buttons
 음악이 나오지 않을 때, 음량 버튼으로 페이지를 넘겨요	Volume buttons scroll the page when no music is playing
 검색 엔진	Search engine
-직접 추가	Add your own
-{0} 지우기	Delete {0}
 검색 엔진 추가	Add search engine
 검색어가 들어갈 자리에 %s를 넣어 주세요	Put %s where the search words go
 이름 (예: 다음)	Name (e.g. Yahoo)
 엔소를 껐다 켜면 글꼴이 바뀌어요	Restart Enso to change the font
 TTF나 OTF 글꼴 파일을 골라 주세요	Choose a TTF or OTF font file
-웹페이지 글꼴	Web page font
-사이트가 정한 대로	Let each site decide
 글꼴 파일 넣기	Add a font file
 ‘{0}’ 지우기	Delete “{0}”
 이 탭이 멈췄어요	This tab stopped
@@ -452,7 +438,6 @@ TTF나 OTF 글꼴 파일을 골라 주세요	Choose a TTF or OTF font file
 추적 거부 신호 보내기	Send a do-not-track signal
 내 정보를 팔거나 공유하지 말라고 사이트에 알려요	Tell sites not to sell or share your data
 사이트별 설정	Site settings
-권한을 정했거나 추적 방지를 끈 사이트	Sites with their own permissions or protection turned off
 연결	Connection
 HTTPS 전용 모드	HTTPS-only mode
 암호화되지 않은 사이트는 열기 전에 먼저 물어봐요	Ask before opening a site that isn't encrypted
@@ -615,9 +600,6 @@ PC 젠과 동기화	Sync with Zen on PC
 엔소가 한 번 다시 켜져요. 열어 둔 비밀 탭은 닫혀요	Enso restarts once. Open secret tabs will be closed
 바꾸기	Change
 번역	Translate
-저절로 번역할 언어, 인터넷 없이 번역하기	Languages to translate automatically, offline translation
-는 저절로 번역해요	 translated automatically
-영상 자동 재생, 글자 크기, 화면 필터	Autoplay, text size, screen filter
 앱을 닫아도 바로 받아요	Received instantly even when the app is closed
 사이트가 알림을 보내면 폰 알림으로 와요	Site notifications appear as phone notifications
 검색어 제안	Search suggestions
@@ -654,9 +636,7 @@ uBlock Origin을 받는 중이에요	Downloading uBlock Origin
 탭 목록을 되돌렸어요	Tabs restored
 사본을 읽지 못했어요	Couldn't read the copy
 엔소 {0}	Enso {0}
-Gecko 엔진 · 오픈소스 정보 보기	Gecko engine · Open-source info
 오픈소스	Open source
-이 앱은 Mozilla의 GeckoView와 Android Components(MPL 2.0)를 써요. 색 계산은 Zen Browser(MPL 2.0), 아이콘은 Ionicons(MIT)에서 가져왔어요. 광고 차단은 uBlock Origin(GPL 3.0), 필터 목록은 EasyList(GPL 3.0)와 filterslists-KO(GPL 3.0)예요.\n\nZen Browser나 Mozilla가 만든 앱이 아니에요.	This app uses GeckoView and Android Components by Mozilla (MPL 2.0). Color math comes from Zen Browser (MPL 2.0) and icons from Ionicons (MIT). Ad blocking is by uBlock Origin (GPL 3.0), with filter lists from EasyList (GPL 3.0) and filterslists-KO (GPL 3.0).\n\nThis app isn't made by Zen Browser or Mozilla.
 확인	OK
 규칙 추가	Add rule
 ‘주소에 naver.com이 있으면 개인 스페이스에서 열기’처럼\n규칙을 만들 수 있어요. 오른쪽 위 +를 눌러 보세요.	Make rules like “open addresses containing naver.com in my Personal Space”.\nTap + at the top right to start.
@@ -868,9 +848,7 @@ ZIP 파일 하나로 저장	Save as one ZIP file
 밤에 눈이 덜 부시게 해요	Easier on your eyes at night
 따뜻한 색	Warm colors
 필터 끄기	Turn off
-웹페이지 글자 크기	Web page text size
 가나다라 Abc 123	The quick fox 123
-가	A
 아직 설치한 확장이 없어요	No extensions installed yet
 확장 찾아보기	Browse extensions
 확장 관리	Manage extensions
@@ -906,7 +884,6 @@ ZIP 파일 하나로 저장	Save as one ZIP file
 소리 나는 영상이 없어요	Nothing is playing on this page
 다른 기능에 단축키 붙이기	Add a shortcut
 어떤 기능에 붙일까요?	Add a shortcut to…
-내가 붙인 것	Added by you
 글을 쓰거나 번호로 옮겨 다닐 때 필요한 키라서 쓸 수 없어요	This key is needed for typing or switching by number
 지금은 ‘{0}’의 키예요. 저장하면 여기로 옮겨 와요	Used by “{0}”. Saving moves it here
 처음 키로 되돌리기	Restore default
@@ -932,11 +909,9 @@ ZIP 파일 하나로 저장	Save as one ZIP file
 페이지가 시계 뒤로 이어져요. 맨 위에 붙은 버튼은 시계와 겹칠 수 있어요	Pages continue behind the clock. Buttons at the very top may overlap it
 시계를 숨기고 끝까지 써요. 위에서 쓸어내리면 시계가 잠깐 보여요	Hides the clock and uses the whole screen. Swipe down from the top to see it briefly
 하단 바와 메뉴	Bottom bar and menu
-모양	Style
+모양	Appearance
 옆으로 쓸 때	Swipe sideways
 위로 쓸 때	Swipe up
-글자와 모양	Text and style
-동작	Behavior
 화면 꽉 채우기	Full screen
 단축키	Shortcuts
 PC 젠과 같은 키예요. 연결한 키보드, 덱스, 원핸드 오퍼레이션 같은 제스처 앱에서 보낸 키를 모두 받아요. 누르면 바꿀 수 있어요	Same keys as Zen on your PC. They work from a connected keyboard, DeX, or gesture apps such as One Hand Operation +. Tap one to change it
@@ -945,21 +920,10 @@ PC 젠과 같은 키예요. 연결한 키보드, 덱스, 원핸드 오퍼레이�
 기능	Other
 저장을 누르면 바뀌어요	Tap Save to change it
 아래에서 고르거나, 키보드나 제스처로 눌러 보세요	Pick below, or press it with a keyboard or gesture
-모양과 조작	Look and controls
-화면 채우기, 밝기, 테마	Page area, brightness, theme
 버튼 배치, 메뉴 편집, 쓸기	Buttons, menu, swipes
-키보드와 제스처 앱에서 쓰는 키	Keys for keyboards and gesture apps
-웹	Web
-광고 차단, 확장 프로그램, 글꼴	Ad blocking, extensions, fonts
-보안	Security
-로그인과 자동 입력	Sign-in and autofill
-비트워든, 비밀번호, 카드, 주소	Bitwarden, passwords, cards, addresses
-추적 방지, 앱 잠금, 기록 지우기	Tracking protection, app lock, clear history
-그 밖에	More
 일반	General
-기본 브라우저, 언어, 새 탭	Default browser, language, new tab
 백업과 옮겨 오기	Backup and import
-북마크와 비밀번호 가져오기, 되돌리기	Import bookmarks and passwords, restore
+비밀번호	Passwords
 비밀번호 앱	Password app
 채우고 바로 로그인	Sign in after filling
 고른 뒤에 로그인 버튼이나 다음 버튼까지 눌러 줘요	After you pick one, also presses the Sign in or Next button
@@ -986,11 +950,8 @@ PC 젠과 같은 키예요. 연결한 키보드, 덱스, 원핸드 오퍼레이�
 메뉴의 ‘전체 캡처’로 찍을 수 있어요	Use “Full page capture” in the menu
 스페이스마다 로그인을 따로 둘 수 있어요	Each space can keep its own logins
 탭을 복제했어요	Tab duplicated
-폰에 맞는 확장을 골라 두었어요	Hand-picked extensions that work on phones
 당겨서 새로고침	Pull to refresh
 페이지 맨 위에서 아래로 당기면 새로고침해요	Pull down at the top of a page to reload it
-PIP 재생	Picture-in-picture
-영상 옆 버튼을 누르거나 다른 탭으로 가면 작은 창으로 이어 봐요	Tap the button on a video, or switch tabs, to keep it in a small window
 PIP로 보기	Watch in picture-in-picture
 원래 자리로 되돌리기	Put back in the page
 작은 창으로 보는 중	Playing in picture-in-picture
@@ -1041,7 +1002,6 @@ PC 젠과 연결하면 PC에서 쓰던 확장 가운데 폰에서도 되는 것�
 검색할 때 기록 보이기	Show history when searching
 전에 검색한 말과 본 페이지가 검색창에 나와요	Includes past searches and visited pages
 바로 검색창	Search box
-고정한 사이트 보기	Pinned sites
 새 탭을 누르면	New tab opens
 고정한 사이트가 여기에 모여요	Your pinned sites appear here
 탭 목록에서 탭을 길게 눌러 고정해 보세요	Long-press a tab in the tab list to pin it
@@ -1078,3 +1038,286 @@ uBlock Origin이 유튜브 광고처럼 까다로운 것까지 막아요	uBlock 
 PDF와 텍스트 파일을 열 수 있어요	You can open PDFs and text files
 PDF와 텍스트를 볼 수 있어요	View PDFs and text
 크기 바꾸기	Resize
+엔소가 기본 브라우저가 아니에요	Enso isn't your default browser
+PC 젠의 목록을 가져왔어요	Your list from Zen is here
+레이아웃	Layout
+탭을 오른쪽에 표시하기	Show tabs on the right
+펼친 화면의 사이드바가 오른쪽으로 가요	Moves the sidebar to the right on wide screens
+탭 목록에 새 탭 버튼 표시하기	Show the new tab button in the tab list
+새 탭 버튼을 위에 표시하기	Keep the new tab button above the tabs
+설정에서 웹페이지 번역이 꺼져 있어요	Web page translation is off in Settings
+탭 {0}개를 닫을까요?	Close {0} {0|tab|tabs}?
+닫은 탭은 라이브러리의 ‘닫힌 탭’에서 다시 열 수 있어요.	You can reopen them from Closed tabs in the Library.
+번역할 언어	Languages to translate
+PC 젠의 목록을 기다리고 있어요. PC에서 젠을 켜 두면 그 목록을 그대로 가져와요.	Waiting for the list from Zen. Keep Zen open on your computer and Enso will copy its list.
+맞출 항목	What to sync
+PC 젠의 ‘동기화할 항목’과 같은 자리라서, 여기서 바꾸면 PC에서도 함께 바뀌어요	These are the same choices as in Zen, so changing one here changes it on your computer too
+엔소와 젠의 설정을 따로 둬요	Keeps settings in Enso and Zen separate
+PC 젠에서 꺼져 있어요. 켜면 PC에서도 함께 켜져요	Off in Zen. Turning it on here turns it on there too
+PC 젠의 설정을 기다리고 있어요	Waiting for the settings from Zen
+탭, 링크, 검색, 언어 설정을 젠과 똑같이 맞춰요	Keeps tab, link, search and language settings the same as in Zen
+맞추는 내용은 모두 폰에서 암호로 잠근 뒤에 올려요. 모질라도 볼 수 없어요.	Synced data is end-to-end encrypted. Not even Mozilla can read it.
+사이트의 단축키예요. 한 번 더 누르면 ‘{0}’	The website used this shortcut. Press again for "{0}"
+기능 이름이나 키로 찾기	Search by feature or key
+내 단축키	Your shortcuts
+찾는 단축키가 없어요	No shortcuts match your search
+모든 단축키를 처음으로 되돌리기	Reset all shortcuts
+모든 단축키를 처음으로 되돌릴까요?	Reset all shortcuts?
+바꾸거나 붙인 단축키가 지워져요	Shortcuts you changed or added will be removed
+사이트에도 같은 단축키가 있으면	When a website uses the same shortcut
+한 번은 사이트, 두 번은 엔소	Use both
+엔소 먼저	Prefer Enso
+사이트 먼저	Prefer website
+새 탭으로 연 링크로 바로 이동하기	Switch to links opened in a new tab
+다른 앱의 링크를 보던 탭 옆에 열기	Open links from apps next to your active tab
+탭을 닫으면 최근에 본 탭으로 이동하기	Go to the most recently used tab when closing a tab
+더 돌아갈 곳이 없을 때 뒤로 가면 탭 닫기	Close a tab when going back with no history
+다른 탭의 링크로 연 탭에서만 그래요	Only for tabs opened from a link in another tab
+여러 탭을 닫기 전에 물어보기	Ask before closing multiple tabs
+고정한 탭과 에센셜	Pinned tabs and Essentials
+엔소를 열 때 고정한 탭을 처음 주소로 되돌리기	Restore pinned tabs to their pinned page on startup
+컨테이너마다 다른 에센셜 쓰기	Keep separate Essentials for each container
+고정한 탭을 닫으면	When closing a pinned tab
+처음 주소로 되돌리고, 닫은 뒤 다음 탭으로	Reset, unload and switch to the next tab
+닫은 뒤 다음 탭으로	Unload and switch to the next tab
+처음 주소로 되돌리고 다음 탭으로	Reset and switch to the next tab
+그대로 두고 다음 탭으로	Switch to the next tab
+처음 주소로 되돌리기만	Reset only
+목록에서도 지우기	Remove it from the list too
+컨테이너 탭을 열면 그 컨테이너의 스페이스로 이동하기	Switch to a container's default space when opening container tabs
+스페이스의 기본 컨테이너는 색 표시 숨기기	Hide the container color for a space's default container
+Ctrl+Tab으로 넘길 때	Ctrl+Tab
+최근에 본 순서로 넘기기	Cycle through tabs in recently used order
+잠든 탭은 건너뛰기	Skip tabs that aren't loaded
+에센셜은 건너뛰기	Skip Essentials
+작은 창	Little window
+다른 앱의 링크를 작은 창으로 열기	Open links from apps in a little window
+보던 탭은 그대로 두고 가볍게 보고 닫아요	Take a quick look without touching your open tabs
+글랜스	Glance
+다른 사이트로 가는 링크를 글랜스로 열기	Open links to other sites in Glance
+에센셜과 고정한 탭에서만 그래요	Only affects Essentials and pinned tabs
+링크를 길게 누르면 바로 글랜스로 열기	Long-press a link to open it in Glance
+링크 메뉴는 나오지 않아요	The link menu won't appear
+글랜스를 여는 키	Glance key
+Ctrl을 누르고 링크 누르기	Hold Ctrl and tap a link
+Alt를 누르고 링크 누르기	Hold Alt and tap a link
+Shift를 누르고 링크 누르기	Hold Shift and tap a link
+스페이스 경로	Space routing
+기본 검색 엔진	Default search engine
+비밀 탭에서도 제안하기	Show search suggestions in private tabs
+스페이스 키로도 사이트 검색 시작하기	Start a site search with Space too
+사이트 이름이나 키워드 뒤에 Tab을 누르면 그 사이트에서 검색해요	Type a site or its keyword, then press Tab to search it
+키워드 {0}	Keyword {0}
+키워드 없음	No keyword
+검색 엔진은 하나는 켜 두어야 해요	Keep at least one search engine on
+처음 목록으로 되돌리기	Restore defaults
+검색 엔진을 처음으로 되돌릴까요?	Restore the default search engines?
+직접 추가한 엔진과 키워드가 지워져요	Engines and keywords you added will be removed
+다른 검색 엔진이 쓰는 키워드예요	Another search engine uses this keyword
+키워드를 치고 띄어 쓴 다음 검색어를 넣으면 이 엔진으로 찾아요	Type the keyword, a space and your search to use this engine
+키워드 (예: n)	Keyword (e.g. n)
+이 검색 엔진 지우기	Remove this search engine
+웹사이트의 언어	Preferred languages for websites
+웹페이지 번역	Translate web pages
+폰 안에서 번역하고, 페이지의 글을 밖으로 보내지 않아요	Translation happens on this phone. Page text never leaves it
+다른 언어의 페이지에서 번역을 권하기	Offer to translate pages in other languages
+늘 번역할 언어와 번역하지 않을 언어	Languages to always or never translate
+{0}는 저절로 번역해요	Always translates {0}
+지금은 폰의 언어 순서를 그대로 알려요. 언어를 추가하면 따로 정할 수 있어요.	Websites currently get your phone's language order. Add a language to set your own.
+위에 있는 언어로 먼저 보여 달라고 사이트에 알려요.	Websites are asked to use the languages at the top first.
+위로 옮기기	Move up
+연동	Integrations
+고정한 탭과 에센셜의 새 소식 보기	Show what's new on pinned tabs and Essentials
+탭을 길게 누르면 메뉴 위에 나와요. 그 탭의 로그인으로 폰에서 바로 읽고, 다른 곳으로 보내지 않아요	Appears above the menu when you long-press a tab. It's read with that tab's own session and nothing is sent anywhere else
+서비스	Services
+Gmail의 안 읽은 메일	Unread mail on Gmail tabs
+노션의 최근 페이지	Recent pages on Notion tabs
+피그마의 최근 파일	Recent files on Figma tabs
+고급	Advanced
+탐색	Browsing
+부드러운 스크롤 사용	Use smooth scrolling
+키보드와 마우스로 넘길 때예요	For keyboard and mouse scrolling
+페이지에서 항상 커서 키로 이동하기	Always use the cursor keys to navigate within pages
+입력을 시작하면 바로 페이지에서 찾기	Search for text when you start typing
+DRM으로 보호된 영상 재생하기	Play DRM-controlled content
+영상에 PIP 버튼 표시하기	Show picture-in-picture video controls
+영상 탭을 떠나면 PIP로 보기	Enable picture-in-picture when you leave a video tab
+다른 탭으로 가도 작은 창으로 이어 봐요	Keeps playing in a small window while you use another tab
+창	Window
+탭을 옮길 때 진동으로 알려 주기	Haptic feedback when reordering tabs
+하단 바가 숨어 있을 때 탭을 바꾸면 잠깐 보여 주기	Briefly show the hidden bottom bar when switching tabs
+페이지의 모습	Page appearance
+위치, 카메라, 마이크를 허락하거나 막은 사이트	Sites you allowed or blocked from location, camera or microphone
+엔소 정보	About Enso
+Zen Browser나 Mozilla가 만든 앱이 아니에요.	Not made by Zen Browser or Mozilla.
+홈페이지	Website
+소스 코드	Source code
+이 앱은 Mozilla의 GeckoView와 Android Components(MPL 2.0)를 써요. 색 계산은 Zen Browser(MPL 2.0), 아이콘은 Ionicons(MIT)에서 가져왔어요. 광고 차단은 uBlock Origin(GPL 3.0), 필터 목록은 EasyList(GPL 3.0)와 filterslists-KO(GPL 3.0)예요. 어두운 페이지는 Dark Reader(MIT)로 만들어요.	This app uses GeckoView and Android Components by Mozilla (MPL 2.0). Color math comes from Zen Browser (MPL 2.0) and icons from Ionicons (MIT). Ad blocking is by uBlock Origin (GPL 3.0), with filter lists from EasyList (GPL 3.0) and filterslists-KO (GPL 3.0). Dark pages are made with Dark Reader (MIT).
+다른 컨테이너에서 다시 열기	Reopen in another container
+새 소식을 보는 중이에요	Checking what's new
+이 탭에서 로그인하면 여기에 새 소식이 나와요	Sign in on this tab to see what's new here
+새 소식을 받지 못했어요. 탭을 한 번 연 다음 다시 봐 주세요	Couldn't check what's new. Open the tab once, then try again
+새 소식이 없어요	Nothing new
+제목 없음	Untitled
+방금	now
+{0}분	{0}m
+{0}시간	{0}h
+{0}일	{0}d
+컨테이너	Containers
+컨테이너 탭에서 열기	Open in container tab
+이전에 열었던 탭 다시 열기	Open previous tabs
+종료했던 탭에서 다시 시작하기	Continue where you left off
+컨테이너 추가	Add container
+비밀번호와 자동 입력	Passwords & autofill
+설정에서 찾기	Search settings
+찾는 설정이 없어요	No settings match your search
+스페이스, 탭, 설정을 PC와 똑같이 맞춰요	Keep spaces, tabs and settings the same as on your computer
+기본 브라우저인지 늘 확인하기	Always check if Enso is your default browser
+시작	Startup
+엔소를 열 때 고정한 탭과 에센셜만 남겨요	Only pinned tabs and Essentials stay when Enso opens
+엔소를 열면 탭 목록이 보여요	Enso opens with your tab list
+어느 컨테이너에서 열까요?	Open in which container?
+컨테이너 없이	No container
+컨테이너마다 쿠키와 로그인이 따로예요. 길게 눌러서 끌면 순서가 바뀌어요.	Containers keep cookies and logins separate. Long-press and drag to reorder them.
+아직 컨테이너가 없어요.\n오른쪽 위 +를 눌러 만들 수 있어요.	No containers yet.\nTap + at the top right to add one.
+컨테이너 지우기	Remove container
+‘{0}’ 컨테이너를 지울까요?	Remove the "{0}" container?
+이 컨테이너의 쿠키와 로그인이 지워져요	Its cookies and logins will be deleted
+이 컨테이너의 탭 {0}개가 닫히고, 쿠키와 로그인이 지워져요	{0} {0|tab|tabs} in this container will close, and its cookies and logins will be deleted
+컨테이너 편집	Edit container
+컨테이너 이름	Container name
+{0}에서 찾기	Search {0}
+눌러서 검색어를 넣어요	Tap, then type your search
+{0}에서만 찾기 그만두기	Stop searching only {0}
+PC 젠의 목록을 가져왔어요. 폰에 있던 탭 {0}개는 모바일 스페이스에 있어요	Your list from Zen is here. {0} {0|tab|tabs} from this phone {0|is|are} in the mobile space
+모바일	Mobile
+모바일 스페이스	Mobile space
+PC 젠 스페이스	Zen space
+PC 젠	Zen on PC
+탭을 닫았어요	Tab closed
+새 소식	Something new
+조작판 닫기	Close controls
+10초 뒤로	Back 10 seconds
+10초 앞으로	Forward 10 seconds
+소리 크기	Volume
+전체 화면 끝내기	Exit full screen
+메모리	Memory
+메모리 더 아끼기	Save more memory
+안 보는 탭을 더 빨리 내려놔요. 다시 누르면 보던 자리부터 열려요	Unloads tabs you aren’t looking at sooner. They reopen right where you left off
+방문 기록에서 지우기	Delete from history
+기록에서 지우기	Delete from history
+AI	AI
+AI 기능	AI features
+엔진에 들어 있는 요약, 음성 인식 같은 AI예요. PC 젠의 AI와는 따로예요	AI built into the engine, such as summaries and speech recognition. Separate from AI in Zen on your PC
+지나온 페이지	Tab history
+보안	Security
+브라우저 엔진	Browser engine
+파이어폭스와 같은 Gecko {0}. Mozilla가 {1}에 만든 것을 고치지 않고 써요.	Gecko {0}, the engine in Firefox. Built by Mozilla on {1} and used unmodified.
+엔소가 연결하는 곳	Where Enso connects
+엔소는 서버가 없고, 사용 기록이나 오류 기록을 모으지 않아요	Enso has no servers and collects no usage data or crash reports
+보고 있는 사이트 말고 엔소가 스스로 연결하는 서버예요. 쓰지 않는 기능의 서버에는 연결하지 않아요.	These are the servers Enso connects to on its own, apart from the sites you visit. Features you don't use don't connect.
+광고 차단 목록	Ad blocking lists
+직접 넣은 차단 목록	Lists you added
+추적 차단 목록, 인증서, 번역 자료	Tracker lists, certificates and translation data
+고른 검색 엔진의 서버예요. 비밀 탭에서는 설정에서 켰을 때만 보내요.	The servers of the search engine you chose. Private tabs only send if you turn it on.
+설정에서 고른 곳에만 연결해요	Only the provider you chose in Settings
+폴더에 넣은 서비스에만 연결해요	Only the services you added to a folder
+위험한 사이트 막기	Dangerous site protection
+검색어 추천	Search suggestions
+웹페이지의 배경과 글자도 어둡게 바꿔요	Darkens the background and text of web pages too
+크기와 글꼴	Size and font
+페이지 크기, 글자 크기, 글꼴을 따로 바꿔요	Change page size, text size and font separately
+화면마다 따로 배치하기	Separate layout for each screen
+커버 화면과 펼친 화면에 버튼과 메뉴를 다르게 둬요	Use different buttons and menus on the cover and main screens
+좁은 화면과 넓은 화면에 버튼과 메뉴를 다르게 둬요	Use different buttons and menus on narrow and wide screens
+페이지 크기	Page size
+모든 사이트	All sites
+{0}만	Only {0}
+사이트 글꼴	Site font
+사진과 영상은 그대로 두고 배경과 글자만 어둡게 바꿔요. 이미 어두운 사이트는 건드리지 않아요.	Darkens only the background and text. Photos and videos keep their colors, and sites that are already dark are left alone.
+밝은 화면일 때는 쉬기	Pause in light mode
+폰이나 엔소가 어두운 화면일 때만 페이지도 어두워져요	Pages turn dark only while your phone or Enso is in dark mode
+이 사이트	This site
+누른 링크를 여는 곳	Open tapped links in
+누른 칸	Same pane
+아래 칸	Bottom pane
+오른쪽 칸	Right pane
+위 칸	Top pane
+왼쪽 칸	Left pane
+나란히 열기	Open side by side
+누른 칸에서 링크를 열어요	Links open in the pane you tap
+누른 링크를 아래 칸에 열어요	Links open in the bottom pane
+누른 링크를 위 칸에 열어요	Links open in the top pane
+누른 링크를 오른쪽 칸에 열어요	Links open in the right pane
+누른 링크를 왼쪽 칸에 열어요	Links open in the left pane
+링크를 여는 칸 바꾸기	Change where links open
+커버 화면	Cover screen
+좁은 화면	Narrow screen
+펼친 화면	Main screen
+넓은 화면	Wide screen
+‘{0}’에서 이 영상을 틀지 못했어요	Couldn't play this video on “{0}”
+TV로 보기	Play on TV
+그만 보기	Stop
+플레이어로 보기	Open in player
+이 영상은 저장할 수 없는 형식이에요	This kind of video can't be saved
+폰에 남은 자리가 모자라요	Not enough space on this phone
+{0}로 보는 중	Playing at {0}
+플레이어 끝내기	Close player
+영상에 플레이어 버튼 표시하기	Show player button on videos
+누르면 화면 가득 띄우고 손짓으로 조작해요. 유튜브는 유튜브의 플레이어를 써요	Fills the screen and responds to gestures. YouTube keeps its own player
+자막	Subtitles
+자막 {0}	Subtitles {0}
+작은 창으로 보기	Small window
+실시간	Live
+화면 돌리기	Rotate
+화질	Quality
+약 {0}	about {0}
+와이파이에 연결하면 같은 와이파이의 크롬캐스트를 찾아요	Connect to Wi-Fi to find Chromecasts on the same network
+유튜브 영상은 유튜브 앱에서 보내 주세요	Cast YouTube videos from the YouTube app
+유튜브 앱으로 열기	Open in the YouTube app
+이 영상은 TV로 보낼 수 없어요	This video can't be sent to a TV
+TV를 찾고 있어요	Looking for TVs
+찾은 크롬캐스트가 없어요. TV를 켜고 폰과 같은 와이파이에 연결해 주세요	No Chromecast found. Turn the TV on and connect it to the same Wi-Fi as your phone
+{0}에 잇고 있어요	Connecting to {0}
+TV 소리 크기	TV volume
+다른 TV	Another TV
+TV 조작판	TV controls
+{0}을 받았어요	Downloaded {0}
+앱에서 열기	Open in app
+이 페이지의 바로가기 놓기	Add a shortcut to this page
+엔소에서 지운 웹앱이에요	This web app was removed from Enso
+‘{0}’을 설치했어요	Installed “{0}”
+폰 배경화면의 색 쓰기	Use wallpaper colors
+스페이스마다 다른 색 대신, 폰의 색 구성(머티리얼 유)에 맞춰요	Matches your phone’s Material You palette instead of each space’s own color
+시계	Clock
+검색 칸	Search box
+고정한 사이트	Pinned sites
+자주 가는 사이트	Frequent sites
+막은 광고 수	Blocked ads
+지금까지 막은 광고와 추적 {0}개	{0} ads and trackers blocked so far
+이 사진은 열 수 없어요	Can’t open this photo
+시작 페이지 꾸미기	Customize start page
+스페이스 색	Space color
+내 사진	My photo
+배경색 {0}	Background {0}
+사진 어둡게	Dim photo
+끌어서 순서 바꾸기	Drag to reorder
+새 탭을 누르면 이 페이지 열기	Open this page for new tabs
+지금은 바로 검색창이 열려요	New tabs currently open the search box
+시작 페이지	Start page
+배경, 시계, 고정한 사이트, 자주 가는 사이트	Background, clock, pinned and frequent sites
+앱으로 돌아가기	Back to app
+여는 중	Opening
+엔소에서 열기	Open in Enso
+앱으로 설치하기	Install as app
+주소창 없이 앱처럼 따로 열려요. 로그인은 엔소와 같이 써요.	Opens on its own like an app, without the address bar. It shares sign-ins with Enso.
+바로가기만	Shortcut only
+홈 화면에 아이콘을 놓지 못해서, 설정의 웹앱 목록에만 넣었어요	Couldn’t place an icon on the home screen, so it’s only in Settings under Web apps
+웹앱	Web apps
+설치한 웹앱이 없어요	No web apps installed
+앱처럼 쓸 수 있는 사이트에서 메뉴의 ‘홈 화면에 추가’를 누르면 설치할 수 있어요	On a site that works as an app, tap “Add to Home screen” in the menu to install it
+엔소의 탭에서 열기	Open in an Enso tab
+홈 화면에 아이콘 다시 놓기	Add icon to home screen again
+‘{0}’을 지울까요?	Remove “{0}”?
+로그인과 기록은 엔소에 그대로 남아요. 홈 화면의 아이콘은 길게 눌러서 지워 주세요.	Sign-ins and history stay in Enso. Press and hold the home screen icon to remove it.
+설치한 웹앱	Installed web apps

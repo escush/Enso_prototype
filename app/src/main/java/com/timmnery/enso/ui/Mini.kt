@@ -174,7 +174,7 @@ fun MiniVideo(shown: List<String>, up: Dp, slide: Dp, away: Boolean) {
         fun sized() { scope.launch { at.snapTo(snug()); sizing = false }; val n = scale; b.set { it.copy(mine = it.mine.copy(scale = n)) } }
         fun land() { val r = now.room(now.of(scale)); ui.corner = Offset(if (at.value.x > r.x / 2) 1f else 0f, if (at.value.y > r.y / 2) 1f else 0f); scope.launch { at.animateTo(snug()) } }
         Box(Modifier.offset { (if (sizing) snug() else at.value).round() }.size(w, h).shadow(18.dp, shape).clip(shape).background(Color.Black)) {
-            key(m) { Film(m, wide / (s.w * m.pane.width / s.wide)) }
+            key(m) { Film(m, (wide + SPILL * 2) / (s.w * m.pane.width / s.wide), Offset(SPILL, SPILL / size.ratio)) }
             // 이 막이 손가락을 받아요. 아래의 페이지는 눌리지 않아요. 한 손가락으로 끌면 옮기고, 두 손가락으로 벌리거나 오므리면 크기가 바뀌어요.
             if (!away) Box(Modifier.fillMaxSize().pointerInput(m) {
                 awaitEachGesture {
@@ -231,9 +231,12 @@ private fun BoxScope.Grip(m: Mini, corner: Offset, wide: () -> Float, ratio: () 
     }, Alignment.Center) { Icon(Ic.grip, Color.White, 19.dp, modifier = Modifier.graphicsLayer { scaleX = if (right) -1f else 1f }) }
 }
 
-/** 원래 탭의 페이지를 원래 크기로 그리고, 영상이 있는 자리만 줄여서 창에 맞춰요. [k]는 줄이는 정도. */
+/** 영상이 창의 양옆으로 넘치는 픽셀. 창의 크기는 반올림돼서, 꼭 맞추면 끝에 페이지의 배경이 한 줄 비쳐요. */
+private const val SPILL = 2f
+
+/** 원래 탭의 페이지를 원래 크기로 그리고, 영상이 있는 자리만 줄여서 창에 맞춰요. [k]는 줄이는 정도, [spill]은 왼쪽 위로 넘치는 만큼. */
 @Composable
-private fun Film(m: Mini, k: Float) {
+private fun Film(m: Mini, k: Float, spill: Offset) {
     val core = LocalUi.current.core; val stay = LocalUi.current.stay; val context = LocalContext.current; val px = LocalDensity.current
     val session = watch(m.tab) { it.tab(m.tab)?.engineState?.engineSession } ?: return
     val engine = remember { core.page(context).also { v ->
@@ -242,7 +245,7 @@ private fun Film(m: Mini, k: Float) {
     } }
     val f = m.pane.width / m.spot.wide
     AndroidView({ engine.asView() }, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(with(px) { m.pane.width.toDp() }, with(px) { m.pane.height.toDp() }).graphicsLayer {
-        transformOrigin = TransformOrigin(0f, 0f); scaleX = k; scaleY = k; translationX = -m.spot.x * f * k; translationY = -m.spot.y * f * k
+        transformOrigin = TransformOrigin(0f, 0f); scaleX = k; scaleY = k; translationX = -m.spot.x * f * k - spill.x; translationY = -m.spot.y * f * k - spill.y
     })
     DisposableEffect(session) {
         engine.setDynamicToolbarMaxHeight(m.bar); engine.render(session); stay.face(m.tab, gecko(engine.asView())?.session)

@@ -113,9 +113,12 @@ fun Modifier.over(share: Float = 1f, low: Dp = 0.dp, gap: Dp = low): Modifier {
         val rest = bars.getBottom(this) + low.roundToPx(); val space = gap.roundToPx()
         val most = maxOf(rest, maxOf(from.getBottom(this), goal.getBottom(this)).let { if (it > 0) it + space else 0 })
         fun Int.less(by: Int) = if (this == Constraints.Infinity) this else (this - by).coerceAtLeast(0)
-        val p = m.measure(Constraints(0, c.maxWidth.less(left + right), 0, c.maxHeight.less(top + most)))
-        layout(p.width + left + right, p.height + top + rest) {
-            p.placeWithLayer(left, top) { val now = ime.getBottom(this); translationY = if (now > 0) -(now + space - rest).coerceAtLeast(0) * share else 0f }
+        val w = c.maxWidth.less(left + right); val h = c.maxHeight.less(top + most)
+        // 화면을 다 쓰라고 했으면 그 크기 그대로 돌려줘야 해요. 작게 돌려주면 화면 가운데에 놓여요.
+        val p = m.measure(Constraints(if (c.hasFixedWidth) w else 0, w, if (c.hasFixedHeight) h else 0, h))
+        val tall = if (c.hasFixedHeight) c.maxHeight else p.height + top + rest
+        layout(p.width + left + right, tall) {
+            p.placeWithLayer(left, tall - rest - p.height) { val now = ime.getBottom(this); translationY = if (now > 0) -(now + space - rest).coerceAtLeast(0) * share else 0f }
         }
     }
 }

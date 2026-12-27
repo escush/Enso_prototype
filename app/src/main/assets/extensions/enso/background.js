@@ -1,5 +1,5 @@
 // 앱과 웹페이지 사이를 이어 줘요. 어떤 주소를 보는지 앱 밖으로 보내지 않아요.
-let boosts = {}, zooms = {}, zapSite = null, blocks = {}, keep = null, pass = null, wrap = null, pip = null, words = {}, scale = 1, still = null;
+let boosts = {}, zooms = {}, zapSite = null, blocks = {}, keep = null, pass = null, wrap = null, pip = null, aside = null, words = {}, scale = 1, still = null, ways = { glance: "", seek: false };
 const match = (all, host) => { host = (host || "").replace(/^www\./, ""); while (host) { if (all[host] !== undefined) return all[host]; const i = host.indexOf("."); if (i < 0) return; host = host.slice(i + 1); if (!host.includes(".")) return; } };
 const zoom = host => { const n = zooms[(host || "").replace(/^www\./, "")]; return n && n !== 100 ? `html{zoom:${n / 100}!important}` : ""; };
 const everyone = async message => { for (const tab of await browser.tabs.query({})) browser.tabs.sendMessage(tab.id, message).catch(() => {}); };
@@ -31,13 +31,17 @@ port.onMessage.addListener(async m => {
   if (m.type === "zapStop") { zapSite = null; everyone({ type: "zapStop" }); }
   if (m.type === "blocks") { blocks = m.all; guard(); }
   if (m.type === "keep") keeping(m.on);
+  if (m.type === "wait") waiting(m.on);
   if (m.type === "veil") veiling(m);
   if (m.type === "free") { free = m.free; cover(); }
   if (m.type === "passkeys") passing(m.on);
   if (m.type === "wrap") wrapping(m.on);
+  if (m.type === "aside") siding(m.on);
+  if (m.type === "night") nighting(m);
   if (m.type === "pip") { words = m.words || {}; pipping(m.on); }
   if (m.type === "pipScale") { scale = m.scale; everyone(m); }
   if (m.type === "still") calming(m);
+  if (m.type === "ways") { ways = m; everyone(m); }
   if (m.type === "do") {
     const [tab, ...rest] = await which(m); if (!tab) return;
     if (m.cmd === "capture") return capture(tab, m);
@@ -48,12 +52,17 @@ port.onMessage.addListener(async m => {
 browser.runtime.onMessage.addListener((m, from) => {
   if (m.type === "css" && m.first) { if (sheet) hide(from.tab.id, m.host); else early.set(from.tab.id, m.host); }
   if (m.type === "css") return Promise.resolve((boosts["*"] || "") + (match(boosts, m.host) || "") + zoom(m.host));
-  if (m.type === "key") port.postMessage(m);
+  if (m.type === "key" || m.type === "glance" || m.type === "seek") port.postMessage(m);
+  if (m.type === "ways") return Promise.resolve(ways);
+  if (m.type === "night" && from.tab) return dusk(m.url, from);
+  if (m.type === "nightGet" && from.tab) return borrow(m, from.tab);
+  if (m.type === "deep" && from.tab) return deepen(from);
   if (m.type === "pipWords") return Promise.resolve({ ...words, scale });
   if (!from.tab && /^(pip|css)/.test(m.type)) return;
   if (m.type === "pipRule") return browser.tabs.insertCSS(from.tab.id, { frameId: from.frameId, cssOrigin: "user", runAt: "document_start", code: m.css }).catch(() => {});
   if (m.type === "pip") { browser.tabs.sendMessage(from.tab.id, { ...m, frame: from.frameId }).catch(() => {}); return; }
   if (m.type === "pipScale") { scale = m.scale; port.postMessage(m); return; }
+  if (m.type === "player") { port.postMessage({ ...m, url: from.tab?.url }); return; }
   if (/^login/.test(m.type) && from.tab) port.postMessage({ ...m, tab: from.tab.id });
   if (m.type === "done" && m.data?.spot) { climb(from.tab.id, from.frameId, m.data).then(spot => { if (spot) port.postMessage({ ...m, data: { ...spot, tab: from.tab.id } }); }); return; }
   if (m.type === "done" || m.type === "part" || m.type === "words") port.postMessage(m);
@@ -86,6 +95,50 @@ const hide = (tab, host) => {
   const keep = new Set(all.flatMap(n => lines(veil.but[n]))), mine = [...(all.some(n => veil.quiet.includes(n)) ? [] : veil.some), ...all.flatMap(n => lines(veil.hosts[n]))].filter(s => !keep.has(s));
   if (mine.length) browser.tabs.insertCSS(tab, { frameId: 0, cssOrigin: "user", runAt: "document_start", code: rules(mine) }).catch(() => {});
 };
+
+// ---- 유튜브의 첫 화면에서 uBlock Origin 기다리기 ----
+// uBlock Origin은 켜진 뒤 처음 보는 사이트에는 코드를 뒤늦게 밀어 넣어요. 유튜브가 먼저 읽으면 광고 정보는 남고 광고만 막혀서 영상이 멈춰 있어요.
+// 그래서 두 번 기다려요. 먼저 uBlock Origin이 맡겨 둔 코드가 페이지 쪽에 닿은 다음에 문서를 열고, 그다음 첫 스크립트 앞에서 코드가 들어간 것을 보고 이어 보내요.
+const tube = { urls: ["m.youtube.com", "www.youtube.com", "music.youtube.com", "www.youtube-nocookie.com"].map(h => `*://${h}/*`), types: ["main_frame", "sub_frame"] }, waits = new Map(), LONGEST = 1500;
+/** 유튜브에서 광고 차단을 꺼 둔 사람은 기다려도 오지 않아요. 두 번 헛기다린 곳은 엔소를 다시 켤 때까지 붙잡지 않아요. */
+const misses = {};
+/** 엔진은 맡긴 코드를 차례대로 페이지 쪽에 보내요. 빈 코드를 하나 맡겨서 닿으면, 먼저 맡긴 것도 모두 닿은 거예요. */
+const settle = async () => { (await browser.contentScripts.register({ matches: ["*://enso.invalid/*"], js: [{ code: "0" }] })).unregister(); };
+const wait = r => {
+  if (r.tabId < 0 || r.method !== "GET" || misses[host(r.url)] > 1) return;
+  const f = browser.webRequest.filterResponseData(r.requestId), key = r.tabId + ":" + r.frameId, kept = [];
+  // 0 모으는 중, 1 첫 스크립트를 찾으며 보내는 중, 2 첫 스크립트 앞에서 붙잡은 중, 3 끝
+  let step = 0, ended = false, timer = 0;
+  const done = () => { step = 3; clearTimeout(timer); if (waits.get(key) === go) waits.delete(key); };
+  const go = () => { if (step === 3) return; done(); try { kept.forEach(b => f.write(b)); ended ? f.close() : f.disconnect(); } catch {} };
+  const pass = data => {
+    if (step !== 1) return void kept.push(data);
+    const b = new Uint8Array(data); let i = 0; while (i < b.length && !(b[i] === 60 && /^<script/i.test(String.fromCharCode(...b.subarray(i, i + 7))))) i++;
+    if (i) f.write(data.slice(0, i));
+    if (i < b.length) { step = 2; kept.push(data.slice(i)); }
+  };
+  const begin = () => { if (step) return; step = 1; kept.splice(0).forEach(pass); if (ended && step === 1) go(); };
+  waits.get(key)?.(); waits.set(key, go);
+  f.ondata = e => { if (!timer) { timer = setTimeout(go, LONGEST * 2); settle().then(begin, begin); } pass(e.data); };
+  f.onstop = () => { ended = true; if (step === 1 || !kept.length) go(); };
+  f.onerror = done;
+};
+/** 페이지 안에서 uBlock Origin의 흔적을 기다려요. 유튜브의 광고 정보 자리를 미리 막아 두거나, 머리에 빈 상자를 넣었다 빼요. */
+const seen = `new Promise(done => {
+  const got = () => { try { return !!Object.getOwnPropertyDescriptor(window.wrappedJSObject, "ytInitialPlayerResponse")?.get; } catch { return false; } };
+  if (got()) return done(1);
+  const end = n => { o.disconnect(); clearInterval(beat); clearTimeout(stop); done(n); };
+  const o = new MutationObserver(all => { if (got() || all.some(m => [...m.addedNodes].some(n => n.localName === "div"))) end(2); });
+  const beat = setInterval(() => { if (got()) end(3); }, 10), stop = setTimeout(() => end(0), ${LONGEST});
+  o.observe(document, { childList: true, subtree: true });
+})`;
+browser.webNavigation.onCommitted.addListener(async d => {
+  const go = waits.get(d.tabId + ":" + d.frameId); if (!go) return;
+  const [how] = await browser.tabs.executeScript(d.tabId, { frameId: d.frameId, runAt: "document_start", code: seen }).catch(() => []) || [];
+  go(); if (how !== undefined) misses[host(d.url)] = how ? 0 : (misses[host(d.url)] || 0) + 1;
+}, { url: [{ hostSuffix: "youtube.com" }, { hostSuffix: "youtube-nocookie.com" }] });
+const waiting = on => { const now = browser.webRequest.onBeforeRequest.hasListener(wait); if (on && !now) browser.webRequest.onBeforeRequest.addListener(wait, tube, ["blocking"]); if (!on && now) { browser.webRequest.onBeforeRequest.removeListener(wait); [...waits.values()].forEach(go => go()); } };
+waiting(true);
 
 // ---- 사이트마다 자바스크립트나 이미지 끄기 ----
 const host = url => { try { return new URL(url).hostname; } catch { return ""; } };
@@ -136,6 +189,67 @@ const wrapping = async on => {
     put("wrap.js");
   }
   if (!on && wrap) { const old = wrap; wrap = null; everyone({ type: "wrapOff" }); (await old).unregister(); }
+};
+
+// ---- 누른 링크를 옆 칸에 나란히 열기 ----
+const siding = async on => {
+  const all = { runAt: "document_start" };
+  if (on && !aside) aside = browser.contentScripts.register({ matches: ["http://*/*", "https://*/*"], js: [{ file: "aside.js" }], ...all });
+  if (on) put("aside.js", all); else everyone({ type: "aside", on });
+  if (!on && aside) { const old = aside; aside = null; (await old).unregister(); }
+};
+
+// ---- 어두운 페이지 ----
+let night = { on: false, sites: {} }, inner = null, book = null, dyed = Promise.resolve(), heard = false;
+const nightly = host => match(night.sites, host) ?? night.on, both = ["darkreader.js", "night.js"];
+const nighting = m => { heard = true; return dyed = dyed.then(async () => {
+  const every = ["http://*/*", "https://*/*"], keys = Object.keys(m.sites).filter(h => /^[\w-]+(\.[\w-]+)*$/.test(h)), spots = all => all.map(h => `*://*.${h}/*`), yes = spots(keys.filter(h => m.sites[h]));
+  // 등록해 둔 것은 엔진이 기억해서, 앱을 막 켰을 때 이 배경 페이지가 뜨기 전에 열리는 페이지도 처음부터 어두워요.
+  const now = await browser.scripting.getRegisteredContentScripts(), all = { js: both, runAt: "document_start", persistAcrossSessions: true };
+  if (now.length) await browser.scripting.unregisterContentScripts({ ids: now.map(s => s.id) }); night = m;
+  if (m.on) await browser.scripting.registerContentScripts([{ id: "night", matches: every, ...(keys.length && { excludeMatches: spots(keys) }), ...all }]);
+  if (yes.length) await browser.scripting.registerContentScripts([{ id: "night-own", matches: yes, ...all }]);
+  const any = m.on || yes.length > 0; if (any) library();
+  if (any && !inner) inner = await browser.contentScripts.register({ matches: every, js: [{ file: "deep.js" }], runAt: "document_end", allFrames: true, matchAboutBlank: true });
+  if (!any && inner) { inner.unregister(); inner = null; }
+  if (now.length || any) for (const t of await browser.tabs.query({})) browser.tabs.sendMessage(t.id, { type: "night" }).catch(() => {}).then(async there => { if (!there && nightly(host(t.url))) for (const file of both) await browser.tabs.executeScript(t.id, { file, runAt: "document_start" }); }).catch(() => {});
+}).catch(e => console.warn("night", e)); };
+/** 다크 리더 팀이 모은 사이트별 보정. 어두운 페이지를 처음 켤 때 읽어요. */
+const parts = p => { const [h, ...rest] = p.replace(/^\^|\$$/g, "").split("/"); return { host: h.split(".").reverse(), path: rest.filter(Boolean) }; };
+const library = () => book ||= fetch(browser.runtime.getURL("dark.json")).then(r => r.json()).then(b => {
+  const index = all => { const near = new Map(); for (const [p, v] of all) { const q = parts(p), k = q.host[0] === "*" || q.host[1] === "*" ? "*" : q.host.slice(0, 2).join("."); (near.get(k) || near.set(k, []).get(k)).push({ ...q, size: p.length, v }); } return near; };
+  const each = all => all.flatMap(f => f.url.map(u => [u, f]));
+  return { usual: b.fixes[0], fixes: index(each(b.fixes.slice(1))), hints: index(each(b.hints)), sites: index(b.sites.map(s => [s, true])) };
+});
+/** 주소에 가장 잘 맞는 것. ‘*.a.com’은 a.com 아래의 사이트만, ‘a.com’은 a.com과 그 모바일 주소만 뜻해요. */
+const find = (index, url) => {
+  const path = url.pathname.split("/").filter(Boolean); let best = null;
+  for (const name of new Set([url.hostname, url.hostname.replace(/^(www|m|mobile)\./, "")])) {
+    const h = name.split(".").reverse();
+    for (const q of [...index.get(h.slice(0, 2).join(".")) || [], ...index.get("*") || []]) {
+      if (q.size <= (best?.size || 0) || q.host.length > h.length || q.path.length > path.length || q.host.length < h.length && q.host.at(-1) !== "*") continue;
+      if (q.host.every((p, i) => p === "*" || p === h[i]) && q.path.every((p, i) => p === "*" || p === path[i])) best = q;
+    }
+  }
+  return best?.v;
+};
+const dusk = async (at, from) => {
+  if (!heard) return null; await dyed; const url = new URL(at); if (!from.frameId && !nightly(url.hostname)) return { on: false };
+  const b = await library(), mine = find(b.fixes, url) || {}, fixes = { ...mine };
+  for (const k of ["invert", "ignoreInlineStyle", "ignoreImageAnalysis", "ignoreCSSUrl"]) fixes[k] = [...b.usual[k] || [], ...mine[k] || []];
+  fixes.css = (b.usual.css || "") + "\n" + (mine.css || "");
+  return { on: true, own: !!find(b.sites, url), hint: find(b.hints, url), fixes };
+};
+const deepen = async from => {
+  if (!inner || !from.frameId || !await browser.tabs.sendMessage(from.tab.id, { type: "nightIs" }, { frameId: 0 }).catch(() => false)) return;
+  for (const file of both) await browser.tabs.executeScript(from.tab.id, { file, frameId: from.frameId, matchAboutBlank: true, runAt: "document_start" });
+};
+/** 다른 곳에 있는 스타일과 그림. 로그인 정보는 보내지 않고, 스타일이나 그림이 아니면 돌려주지 않아요. */
+const borrow = async (m, tab) => {
+  const r = await fetch(m.url, { credentials: "omit", referrerPolicy: "no-referrer", cache: tab.incognito ? "no-store" : "force-cache" }).catch(() => null);
+  if (!r?.ok || !(m.text ? /^text\/css/i : /^image\//i).test(r.headers.get("content-type") || "") || Number(r.headers.get("content-length")) > 4e6) return null;
+  if (m.text) return r.text();
+  const b = await r.blob(); return new Promise(done => { const f = new FileReader(); f.onload = () => done(f.result); f.onerror = () => done(null); f.readAsDataURL(b); });
 };
 
 // ---- 소리 없는 영상이 저절로 재생되지 않게 하기 ----

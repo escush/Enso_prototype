@@ -2,8 +2,6 @@ package com.timmnery.enso.core
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.security.SecureRandom
-import java.util.Base64
 import kotlinx.serialization.json.*
 
 /** 상태를 한 번에 하나씩만 바꾸게 해 주는 쪽. 앱에서는 저장소가 맡아요. */
@@ -15,6 +13,8 @@ sealed interface SyncResult {
     data class Done(val received: Int, val sent: Int) : SyncResult
     /** 이 계정으로 PC 젠이 아직 한 번도 동기화하지 않았어요. */
     data object NotSetUp : SyncResult
+    /** 아직 PC 젠이 탭 목록을 올리지 않아서 기다려요. */
+    data object Waiting : SyncResult
     /** PC 젠에서 사이드바 동기화가 꺼져 있어요. */
     data object SpacesOff : SyncResult
     /** PC 젠이 더 새 형식을 써요. 앱을 업데이트해야 해요. */
@@ -34,14 +34,19 @@ class SpacesSync(private val host: SyncHost, private val log: (String) -> Unit =
         return once(storage, syncKey, turnOn)
     }
 
-    private fun once(storage: Storage, syncKey: String, turnOn: Boolean): SyncResult {
+    /** 어느 계정인지 확인해요. 다른 계정이면 처음 연결할 때로 돌아가요. */
+    fun claim(storage: Storage): SyncState {
         storage.open()
-        host.update { if (it.account == null || it.account == storage.account) it.copy(account = storage.account) else it.forgetServer().copy(account = storage.account, syncId = null) }
+        return host.update { if (it.account == null || it.account == storage.account) it.copy(account = storage.account) else it.leave().copy(account = storage.account) }
+    }
+
+    private fun once(storage: Storage, syncKey: String, turnOn: Boolean): SyncResult {
+        claim(storage)
         val info = Json.parseToJsonElement(storage.call("GET", "info/collections").body).jsonObject
         if ("meta" !in info || "crypto" !in info) return SyncResult.NotSetUp
 
         engine(storage, turnOn)?.let { return it }
-        val keys = keys(storage, KeyBundle.ofSyncKey(syncKey)) ?: return SyncResult.NotSetUp
+        val keys = keys(storage, syncKey) ?: return SyncResult.NotSetUp
 
         val serverTime = stamp(info[COLLECTION])
         var state = host.update { s ->
@@ -55,8 +60,11 @@ class SpacesSync(private val host: SyncHost, private val log: (String) -> Unit =
             modified = at ?: serverTime
             received = incoming.size
             log("받음 $received")
-            state = host.update { it.receive(incoming).copy(lastModified = modified) }
+            // 아직 젠의 스페이스가 안 올라왔으면 다음에 처음부터 다시 받아요.
+            state = host.update { s -> s.receive(incoming).let { it.copy(lastModified = if (it.joining) null else modified) } }
         }
+        // 처음에는 젠이 기준이에요. 젠의 목록을 받기 전에는 폰의 것을 올리지 않아요.
+        if (state.joining) return SyncResult.Waiting
         state = host.update { it.heal() }
 
         val changes = state.changes()
@@ -67,41 +75,23 @@ class SpacesSync(private val host: SyncHost, private val log: (String) -> Unit =
 
     /** 계정에 spaces 동기화가 켜져 있는지 봐요. 꺼져 있으면 [turnOn]일 때만 켜요. 켜면 PC 젠에서도 켜져요. */
     private fun engine(storage: Storage, turnOn: Boolean): SyncResult? {
-        val reply = storage.call("GET", "storage/meta/global", missingOk = true)
-        if (!reply.ok) return SyncResult.NotSetUp
-        val payload = payload(reply)?.let { Json.parseToJsonElement(it).jsonObject } ?: return SyncResult.NotSetUp
-        if ((payload["storageVersion"] as? JsonPrimitive)?.intOrNull != 5) return SyncResult.NotSetUp
-        val engines = payload.obj("engines") ?: JsonObject(emptyMap())
-        val mine = engines.obj(COLLECTION)
-        val version = (mine?.get("version") as? JsonPrimitive)?.intOrNull ?: 0
-        val syncId = mine?.str("syncID")
+        val meta = Meta.read(storage) ?: return SyncResult.NotSetUp
+        val version = meta.version(COLLECTION); val syncId = meta.syncId(COLLECTION)
         if (version > VERSION) return SyncResult.NeedsUpdate
-        val declined = payload.strings("declined")
-        if (version == VERSION && syncId != null && COLLECTION !in declined) {
+        if (version == VERSION && syncId != null && COLLECTION !in meta.declined) {
             host.update { if (it.syncId == syncId) it else it.forgetServer().copy(syncId = syncId) }
             return null
         }
         if (!turnOn) return SyncResult.SpacesOff
-        val fresh = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(9).also(SecureRandom()::nextBytes))
-        val next = JsonObject(payload + mapOf(
-            "engines" to JsonObject(engines + (COLLECTION to buildJsonObject { put("version", VERSION); put("syncID", fresh) })),
-            "declined" to (declined - COLLECTION).json(),
-        ))
-        val body = buildJsonObject { put("id", "global"); put("payload", next.toString()) }.toString()
-        storage.call("PUT", "storage/meta/global", body, since = reply["X-Last-Modified"])
+        val fresh = Meta.turnOn(storage, meta, COLLECTION, VERSION)
         host.update { it.forgetServer().copy(syncId = fresh) }
         return null
     }
 
-    private fun payload(reply: HttpReply): String? = Json.parseToJsonElement(reply.body).jsonObject.str("payload")
-
-    private fun keys(storage: Storage, account: KeyBundle): KeyBundle? {
-        val reply = storage.call("GET", "storage/crypto/keys", missingOk = true)
-        if (!reply.ok) return null
-        val o = Json.parseToJsonElement(account.decrypt(payload(reply) ?: return null)).jsonObject
-        val at = reply["X-Last-Modified"]
+    private fun keys(storage: Storage, syncKey: String): KeyBundle? {
+        val (keys, at) = storage.keys(COLLECTION, syncKey) ?: return null
         host.update { if (it.keysModified != null && it.keysModified != at) it.forgetServer().copy(keysModified = at) else it.copy(keysModified = at) }
-        return KeyBundle.ofPair(o.obj("collections")?.get(COLLECTION) as? JsonArray) ?: KeyBundle.ofPair(o["default"] as? JsonArray)
+        return keys
     }
 
     private fun download(storage: Storage, keys: KeyBundle, since: String?): Pair<Map<String, Rec?>, String?> {

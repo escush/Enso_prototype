@@ -37,6 +37,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timmnery.enso.Boost
+import com.timmnery.enso.Told
+import com.timmnery.enso.Zen
+import com.timmnery.enso.get
 import com.timmnery.enso.core.*
 import com.timmnery.enso.host
 import com.timmnery.enso.short
@@ -64,11 +67,11 @@ fun Sheets(wide: Boolean) {
             is Sheet.SpaceMenu -> SpaceMenu(s.id)
             is Sheet.SpaceEdit -> SpaceEdit(s.id)
             is Sheet.Theme -> ThemeEditor(s.id)
-            is Sheet.Pick -> Menu(s.title) { s.items.forEach { c -> MenuRow(c.label, c.glyph, on = c.on, lead = c.rec?.let { r -> { if (r.isTab) RecIcon(r, 19.dp) else SpaceIcon(r.str("icon"), LocalInk.current.cardText, 19.dp, if (r.kind == Kind.FOLDER) Ic.folder else null) } }) { ui.sheet = null; c.run() } } }
+            is Sheet.Pick -> Menu(s.title) { s.items.forEach { c -> MenuRow(c.label, c.glyph, on = c.on, lead = c.rec?.let { r -> { if (r.isTab) RecIcon(r, 19.dp) else if (r.kind == Kind.CONTAINER) BoxIcon(r, 20.dp) else SpaceIcon(r.str("icon"), LocalInk.current.cardText, 19.dp, if (r.kind == Kind.FOLDER) Ic.folder else null) } }) { ui.sheet = null; c.run() } } }
             is Sheet.Ask -> AskCard(s)
             is Sheet.Confirm -> { CardTitle(s.title, s.body); Buttons(L("취소"), s.ok, danger = s.danger, no = { ui.sheet = null }) { ui.sheet = null; s.done() } }
             is Sheet.Boost -> BoostCard(s.site)
-            is Sheet.Link -> LinkMenu(s)
+            is Sheet.Link -> if (ui.solo != null) Held(s) else LinkMenu(s)
             is Sheet.Download -> DownloadCard(s)
             is Sheet.Permission -> { CardTitle(L("‘{0}’을 추가할까요?", s.name), L("이 확장이 할 수 있는 일:\n") + s.items.take(8).joinToString("\n") { "· " + permission(it) }); Buttons(L("취소"), L("추가"), no = { ui.sheet = null; s.done(false) }) { ui.sheet = null; s.done(true) } }
             is Sheet.SplitWith -> SplitCard(s.id)
@@ -82,14 +85,20 @@ fun Sheets(wide: Boolean) {
             Sheet.Finder -> FinderCard()
             Sheet.Translate -> TranslateCard()
             is Sheet.Words -> WordsCard(s)
+            is Sheet.Install -> InstallCard(s.tab)
+            Sheet.Dress -> DressCard()
             Sheet.Films -> FilmsCard()
+            is Sheet.Tv -> TvCard(s.film)
             Sheet.Memos -> MemoCard()
             Sheet.Filter -> FilterCard()
             Sheet.Size -> SizeCard()
+            Sheet.Night -> NightCard()
             Sheet.Extras -> ExtrasCard()
             is Sheet.Popup -> PopupCard(s.ext)
             is Sheet.Tools -> ToolPicker(s)
             is Sheet.Key -> KeyCard(s.id)
+            is Sheet.Box -> BoxCard(s.id)
+            is Sheet.Engine -> EngineCard(s.id)
             Sheet.Vault -> VaultCard()
             is Sheet.Site -> SiteCard(s.id)
             Sheet.Find, null -> Unit
@@ -153,12 +162,13 @@ private fun ColumnScope.TabMenu(id: String) {
     val inSplit = lib.splitWith(id)
     fun act(f: () -> Unit): () -> Unit = { ui.sheet = null; f() }
     Menu(b.title(rec), host(url), { RecIcon(rec, 24.dp) }) {
+        if (ui.core.heard.can(rec)) NewsPart(rec)
         if (b.moved(id)) {
             MenuRow(L("고정된 탭 초기화"), Ic.home, onClick = act { b.reset(id) })
             MenuRow(L("고정 URL을 현재 URL로 변경"), Ic.pin, onClick = act { b.repin(id) })
         }
         if (rec.normal) MenuRow(L("탭 고정"), Ic.pin, onClick = act { b.pin(id) }) else if (!rec.essential) MenuRow(L("탭 고정 해제"), Ic.pin, onClick = act { b.unpin(id) })
-        if (rec.essential) MenuRow(L("에센셜에서 제거하기"), Ic.star, onClick = act { b.edit { it.move(id, Place(b.space), true) } }) else MenuRow(L("에센셜에 추가"), Ic.star, onClick = act { b.essential(id) })
+        if (rec.essential) MenuRow(L("에센셜에서 제거하기"), Ic.star, onClick = act { b.edit { it.move(id, Place(b.space), true) } }) else if (lib[lib.spaceOf(id)]?.mobile != true) MenuRow(L("에센셜에 추가"), Ic.star, onClick = act { b.essential(id) })
         Gap()
         if (inSplit != null) MenuRow(L("분할 탭에서 탭 분리"), Ic.split, onClick = act { b.edit { it.leaveSplit(id) } })
         else if (!rec.essential) { val cur = b.current?.id; if (cur != null && cur != id && lib[cur] != null) MenuRow(L("지금 탭과 나눠 보기"), Ic.split, onClick = act { b.split(cur, id, "vsep"); ui.picked() }) else MenuRow(L("새 분할"), Ic.split) { ui.sheet = Sheet.SplitWith(id) } }
@@ -167,16 +177,42 @@ private fun ColumnScope.TabMenu(id: String) {
         if (!rec.normal) MenuRow(L("라벨 편집..."), Ic.edit) { ui.sheet = Sheet.Ask(L("라벨 편집"), rec.str("staticLabel").orEmpty(), rec.str("title").orEmpty()) { t -> b.edit { it.edit(id, "staticLabel" to t.ifBlank { null }.json()) } } }
         Gap()
         MenuRow(L("탭 복제"), Ic.twin, onClick = act { b.duplicate(id); ui.picked() })
+        if (lib.containers.isNotEmpty() && url.startsWith("http")) MenuRow(L("다른 컨테이너에서 다시 열기"), Ic.boxes) { ui.sheet = boxes(ui, rec.str("containerGuid")) { b.rebox(id, it); ui.picked() } }
         MenuRow(L("링크 복사"), Ic.copy, onClick = act { copy(ui, url) })
         MenuRow(L("공유"), Ic.share, onClick = act { share(context, url, b.title(rec)) })
         // 고정한 탭과 에센셜은 닫아도 목록에 남아요. 다시 누르면 고정한 주소부터 열려요.
-        MenuRow(L("탭 닫기"), Ic.close, onClick = act { if (rec.normal || live) { if (inSplit != null && b.current?.id in inSplit.list("tabs")) b.closePane(id) else b.close(id) }; if (!rec.normal) b.note(if (live) L("탭을 닫았어요. 목록에는 그대로 있어요") else L("이미 닫힌 탭이에요")) })
+        MenuRow(L("탭 닫기"), Ic.close, onClick = act { if (rec.normal || live) { if (inSplit != null && b.current?.id in inSplit.list("tabs")) b.closePane(id) else b.close(id) }; if (!rec.normal && "unload" in b.local.value[Zen.closeKey]) b.note(if (live) L("탭을 닫았어요. 목록에는 그대로 있어요") else L("이미 닫힌 탭이에요")) })
         if (!rec.normal) {
             Gap()
             MenuRow(L("목록에서 삭제"), Ic.trash, danger = true) { ui.sheet = Sheet.Confirm(L("이 탭을 목록에서 지울까요?"), L("PC와 동기화하고 있으면 PC에서도 지워져요"), L("삭제")) { b.delete(id) } }
         }
     }
 }
+
+/** 고정한 메일, 노션, 피그마 탭의 새 소식. 누르면 그 탭에서 열려요. */
+@Composable
+private fun NewsPart(rec: Rec) {
+    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current
+    val now by produceState(ui.core.heard.seen(rec), rec.id) { value = ui.core.heard.news(rec) }
+    @Composable fun Say(text: String) = Label(text, ink.cardFaint, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), size = 13.sp, lines = 2)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp).background(ink.cardSoft, RoundedCornerShape(16.dp)).padding(vertical = 4.dp)) {
+        when (val n = now) {
+            Told.Busy -> Say(L("새 소식을 보는 중이에요"))
+            Told.Out -> Say(L("이 탭에서 로그인하면 여기에 새 소식이 나와요"))
+            Told.Failed -> Say(L("새 소식을 받지 못했어요. 탭을 한 번 연 다음 다시 봐 주세요"))
+            is Told.All -> {
+                if (n.items.isEmpty()) Say(L("새 소식이 없어요"))
+                n.items.take(4).forEach { x -> Row(Modifier.fillMaxWidth().tap(ink.cardText, RoundedCornerShape(12.dp)) { ui.sheet = null; ui.drawer = false; val open = b.live(rec.id) != null; b.select(rec.id); ui.core.scope.launch { if (!open) kotlinx.coroutines.delay(400); ui.core.sessions.loadUrl(x.url, rec.id) }; ui.picked() }.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Label(x.title.ifBlank { L("제목 없음") }, ink.cardText, size = 14.sp); if (x.sub.length > 2) Label(x.sub, ink.cardFaint, size = 12.sp) }
+                    if (x.at > 0) Label(ago(x.at), ink.cardFaint, Modifier.padding(start = 10.dp), size = 12.sp)
+                } }
+            }
+        }
+    }
+    Gap()
+}
+
+private fun ago(at: Long): String = ((System.currentTimeMillis() - at) / 60_000).let { m -> when { m < 1 -> L("방금"); m < 60 -> L("{0}분", m); m < 1440 -> L("{0}시간", m / 60); else -> L("{0}일", m / 1440) } }
 
 fun spaces(ui: Ui, lib: Library, except: String?, pick: (String) -> Unit) = Sheet.Pick(L("스페이스 변경"), lib.spaces.filter { it.id != except }.map { s -> Choice(s.str("name").orEmpty(), rec = s) { pick(s.id) } })
 
@@ -214,6 +250,13 @@ private fun ColumnScope.SplitMenu(id: String) {
         if (looks.size > 1) Looks(looks, shown, Modifier.padding(bottom = 6.dp), wide = true, draw = { v, k -> panes(k, v) }) { g -> b.edit { it.edit(split.id, "gridType" to g.json()) } }
         MenuRow(L("분할 끝내기"), Ic.expand, onClick = act { b.edit { it.endSplit(id) } })
         spots(tabs.size, shown).zip(tabs).forEach { (spot, t) -> MenuRow(L("{0} 닫기 · {1}", spot, b.title(t)), lead = { RecIcon(t, 19.dp) }, onClick = act { b.closePane(t.id) }) }
+        if (tabs.size == 2) {
+            val to = b.local.collectAsState().value.aside[split.id].orEmpty(); val down = kind == "hsep"
+            Label(L("누른 링크를 여는 곳"), LocalInk.current.cardFaint, Modifier.padding(start = 14.dp, top = 12.dp, bottom = 8.dp), size = 13.sp)
+            Row(Modifier.padding(start = 12.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+                Chips(listOf("" to L("누른 칸"), tabs[1].id to if (down) L("아래 칸") else L("오른쪽 칸"), tabs[0].id to if (down) L("위 칸") else L("왼쪽 칸")), to.takeIf { t -> tabs.any { it.id == t } }.orEmpty()) { b.aside(id, it) }
+            }
+        }
         Gap()
         if (tabs.size == 2) MenuRow(L("자리 바꾸기"), Ic.swap, onClick = act { b.edit { it.swapSplit(id) } })
         if (ui.ratios[split.id].let { it != null && it != androidx.compose.ui.geometry.Offset(.5f, .5f) }) MenuRow(L("크기 똑같이"), Ic.even, onClick = act { ui.ratios.remove(split.id) })
@@ -226,7 +269,7 @@ private fun ColumnScope.SplitCard(id: String) {
     val ui = LocalUi.current; val b = ui.browser; val lib = library(); val ink = LocalInk.current
     val space = lib.spaceOf(id) ?: b.space; val mine = lib.splitWith(id)?.list("tabs").orEmpty() + id
     var grid by remember { mutableStateOf(lib.splitWith(id)?.str("gridType") ?: "vsep") }
-    val tabs = ((lib.open(space) + lib.pinned(space)).flatMap(b::tabsIn) + lib.essentials(space)).filter { it.id !in mine }
+    val tabs = ((lib.open(space) + lib.pinned(space)).flatMap(b::tabsIn) + b.essentials(space)).filter { it.id !in mine }
     val now = lib.splitWith(id)
     CardTitle(if (now == null) L("함께 볼 탭") else L("분할"))
     Looks(listOf("vsep" to L("좌우"), "hsep" to L("위아래"), "grid" to L("격자")), grid, Modifier.padding(vertical = 4.dp), wide = true, draw = { v, k -> panes(k, v) }) { g -> grid = g; if (now != null) b.edit { it.edit(now.id, "gridType" to g.json()) } }
@@ -262,7 +305,7 @@ private fun ColumnScope.FolderMenu(id: String) {
         MenuRow(L("폴더 이름 변경"), Ic.edit) { ui.sheet = Sheet.Ask(L("폴더 이름 변경"), name, L("폴더 이름")) { t -> if (t.isNotBlank()) b.edit { it.edit(id, "name" to t.json()) } } }
         MenuRow(L("폴더 아이콘 변경"), Ic.star) { ui.sheet = Sheet.SpaceEdit(id) }
         if (!live) MenuRow(L("새 서브폴더"), Ic.folder) { ui.sheet = Sheet.Ask(L("새 서브폴더"), "", L("폴더 이름")) { t -> b.newFolder(t, id) } }
-        MenuRow(L("모든 탭 언로드"), Ic.moon, onClick = act { lib.inFolder(id).flatMap(b::tabsIn).filter { b.live(it.id) != null }.forEach { b.close(it.id) } })
+        MenuRow(L("모든 탭 언로드"), Ic.moon, onClick = act { lib.inFolder(id).flatMap(b::tabsIn).filter { b.live(it.id) != null }.forEach { b.away(it.id) } })
         Gap()
         if (lib.spaces.size > 1) MenuRow(L("스페이스 변경..."), Ic.route) { ui.sheet = spaces(ui, lib, lib.spaceOf(id)) { b.moveTo(id, it) } }
         if (!live) { MenuRow(L("폴더를 스페이스로 변환"), Ic.expand, onClick = act { b.folderToSpace(id) }); MenuRow(L("폴더 해제"), Ic.minus, onClick = act { b.deleteFolder(id, keep = true) }) }
@@ -309,13 +352,13 @@ private fun ColumnScope.SpaceMenu(id: String) {
         if (id in local.locked) MenuRow(L("스페이스 잠금 풀기"), Ic.lock, onClick = act { activity.unlock { b.set { it.copy(locked = it.locked - id) } } })
         else MenuRow(L("스페이스 잠금"), Ic.lock, onClick = act { activity.unlock { b.set { it.copy(locked = it.locked + id) }; b.unlocked.value -= id } })
         MenuRow(L("스페이스 로드 해제"), Ic.moon, onClick = act { b.unload(id) })
-        if (at > 0) MenuRow(L("왼쪽으로 옮기기"), Ic.back, onClick = act { b.edit { it.moveSpace(id, at - 1) } })
-        if (at < all.lastIndex) MenuRow(L("오른쪽으로 옮기기"), Ic.forward, onClick = act { b.edit { it.moveSpace(id, at + 1) } })
+        if (all.getOrNull(at - 1)?.mobile == s.mobile) MenuRow(L("왼쪽으로 옮기기"), Ic.back, onClick = act { b.edit { it.moveSpace(id, at - 1) } })
+        if (all.getOrNull(at + 1)?.mobile == s.mobile) MenuRow(L("오른쪽으로 옮기기"), Ic.forward, onClick = act { b.edit { it.moveSpace(id, at + 1) } })
         if (all.size > 1) { Gap(); MenuRow(L("스페이스 삭제"), Ic.trash, danger = true) { ui.sheet = Sheet.Confirm(L("‘{0}’ 스페이스를 삭제할까요?", s.str("name")), L("안에 있는 탭과 폴더도 모두 지워지고, 동기화하는 다른 기기에서도 지워져요. 되돌릴 수 없어요."), L("삭제")) { b.deleteSpace(id) } } }
     }
 }
 
-private val EMOJI = "💼 🏠 📚 🎮 🎵 🎬 ✈️ 🛒 💡 ❤️ ⭐ 🔥 🌿 🌊 🌙 ☀️ 🍀 🐱 🐶 ☕ 🍔 ⚽ 🎨 📷 💰 📈 🧪 🛠️ 🚀 🎓".split(" ")
+private val EMOJI = "📱 💼 🏠 📚 🎮 🎵 🎬 ✈️ 🛒 💡 ❤️ ⭐ 🔥 🌿 🌊 🌙 ☀️ 🍀 🐱 🐶 ☕ 🍔 ⚽ 🎨 📷 💰 📈 🧪 🛠️ 🚀 🎓".split(" ")
 
 /** 스페이스를 만들거나, 스페이스와 폴더의 이름과 아이콘을 바꿔요. */
 @Composable
@@ -325,10 +368,13 @@ private fun ColumnScope.SpaceEdit(id: String?) {
     var name by remember { mutableStateOf(TextFieldValue(rec?.str("name").orEmpty(), TextRange(rec?.str("name")?.length ?: 0))) }
     var icon by remember { mutableStateOf(rec?.str("icon")) }
     var box by remember { mutableStateOf(rec?.str("containerGuid")) }
+    // 새로 만들 때만 고를 수 있어요. 처음에는 지금 보는 쪽이 골라져 있어요.
+    var mobile by remember { mutableStateOf(lib[b.space]?.mobile == true) }
     val zen = remember { ZenIcons.load(context).keys.toList() }; val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (id == null) focus.requestFocus() }
     CardTitle(if (id == null) L("스페이스 만들기") else if (folder) L("폴더 편집") else L("스페이스 편집"))
     Field(name, { name = it }, if (folder) L("폴더 이름") else L("스페이스 이름"), Modifier.padding(horizontal = 18.dp), focus)
+    if (id == null) Row(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chips(listOf(true to L("모바일 스페이스"), false to L("PC 젠 스페이스")), mobile) { mobile = it } }
     LazyVerticalGrid(GridCells.Adaptive(44.dp), Modifier.weight(1f, fill = false).heightIn(max = 236.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
         items(listOf<String?>(null) + EMOJI + zen.map(ZenIcons::url)) { i ->
             val on = i == icon
@@ -336,19 +382,17 @@ private fun ColumnScope.SpaceEdit(id: String?) {
         }
     }
     if (!folder && lib.containers.isNotEmpty()) {
-        Label(L("프로필"), ink.cardFaint, Modifier.padding(horizontal = 22.dp), size = 13.sp)
+        Label(L("컨테이너"), ink.cardFaint, Modifier.padding(horizontal = 22.dp), size = 13.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chips(listOf<Pair<String?, String>>(null to L("기본")) + lib.containers.map { it.id to (it.str("name") ?: container(it.str("l10nId"))) }, box) { box = it }
+            Chips(listOf<Pair<String?, String>>(null to L("없음")) + b.containers().map { it.id to boxName(it) }, box) { box = it }
         }
     }
     Buttons(L("취소"), if (id == null) L("만들기") else L("저장"), no = { ui.sheet = null }) {
         ui.sheet = null; val n = name.text.trim()
-        if (id == null) b.newSpace(n, icon, box)
+        if (id == null) b.newSpace(n, icon, box, mobile)
         else b.edit { l -> l.edit(id, *listOfNotNull(if (n.isNotBlank()) "name" to n.json() else null, "icon" to icon.json(), if (!folder && box != rec?.str("containerGuid")) "containerGuid" to box.json() else null).toTypedArray()) }
     }
 }
-
-private fun container(id: String?) = when { id == null -> L("프로필"); "personal" in id.lowercase() -> L("개인"); "work" in id.lowercase() -> L("업무"); "bank" in id.lowercase() -> L("은행"); "shopping" in id.lowercase() -> L("쇼핑"); else -> L("프로필") }
 
 // ---- 새로 만들기, 페이지 ----
 
@@ -375,11 +419,12 @@ private fun ColumnScope.LinkMenu(s: Sheet.Link) {
     val media = when (hit) { is HitResult.IMAGE_SRC, is HitResult.IMAGE, is HitResult.VIDEO, is HitResult.AUDIO -> hit.src; else -> null }
     fun act(run: () -> Unit): () -> Unit = { ui.sheet = null; run() }
     val web = link?.startsWith("http") == true
-    Menu((hit as? HitResult.UNKNOWN)?.linkText?.trim()?.ifBlank { null } ?: link?.short() ?: L("이미지"), if (web) host(link) else null) {
+    Menu((hit as? HitResult.UNKNOWN)?.linkText?.trim()?.ifBlank { null } ?: link?.short() ?: thing(hit), if (web) host(link) else null) {
         if (web) {
             MenuRow(L("글랜스로 열기"), Ic.eye, onClick = act { b.glance(link, tab) })
-            MenuRow(L("새 탭에서 열기"), Ic.plus, onClick = act { val id = b.open(link, background = true, parent = s.tab); b.notes.tryEmit(com.timmnery.enso.Note(L("새 탭에서 열었어요"), { b.select(id) }, L("보기"))) })
-            if (tab?.content?.private == false && b.lib[s.tab] != null) MenuRow(L("나눠 보기로 열기"), Ic.split, onClick = act { val id = b.open(link, background = true, parent = s.tab); b.split(s.tab, id, "vsep") })
+            MenuRow(L("새 탭에서 열기"), Ic.plus, onClick = act { val behind = b.local.value[Zen.behind]; val id = b.open(link, background = behind, parent = s.tab, beside = true); if (behind) b.notes.tryEmit(com.timmnery.enso.Note(L("새 탭에서 열었어요"), { b.select(id) }, L("보기"))) })
+            if (tab?.content?.private == false && b.lib[s.tab] != null) MenuRow(L("나란히 열기"), Ic.split, onClick = act { b.beside(s.tab, link) })
+            if (tab?.content?.private == false && b.lib.containers.isNotEmpty()) MenuRow(L("컨테이너 탭에서 열기"), Ic.boxes) { ui.sheet = boxes(ui, tab.contextId) { b.open(link, parent = s.tab, beside = true, box = it) } }
             if (tab?.content?.private == false) MenuRow(L("비밀 탭에서 열기"), Ic.mask, onClick = act { ui.door { ui.core.tabs.addTab(link, selectTab = true, private = true) } })
             Gap()
         }
@@ -399,7 +444,7 @@ private fun ColumnScope.LinkMenu(s: Sheet.Link) {
 
 @Composable
 private fun FindBar() {
-    val ui = LocalUi.current; val ink = LocalInk.current; val id = ui.browser.glance.collectAsState().value ?: currentId(); var text by remember { mutableStateOf(TextFieldValue()) }; val focus = remember { FocusRequester() }
+    val ui = LocalUi.current; val ink = LocalInk.current; val id = ui.browser.glance.collectAsState().value ?: currentId(); var text by remember { val s = ui.seed; ui.seed = ""; mutableStateOf(TextFieldValue(s, TextRange(s.length))) }; val focus = remember { FocusRequester() }
     val result = watch(id) { it.tab(id)?.content?.findResults?.lastOrNull() }
     val session = { id?.let { ui.browser.live(it) }?.engineState?.engineSession }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -438,8 +483,8 @@ private fun ColumnScope.BoostCard(site: String) {
         if (b.color != null) Slider(b.strength, { v -> set { it.copy(strength = v) } })
         Title(L("느낌"))
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-            Chips(listOf("normal" to L("기본"), "dark" to L("어둡게"), "soft" to L("부드럽게"), "gray" to L("흑백"), "vivid" to L("선명하게")), when { b.invert -> "dark"; b.saturation == 0f -> "gray"; b.saturation > 1f -> "vivid"; b.contrast < 1f -> "soft"; else -> "normal" }) { k ->
-                set { when (k) { "dark" -> it.copy(invert = true, saturation = 1f, contrast = 1f, brightness = 1f); "gray" -> it.copy(invert = false, saturation = 0f, contrast = 1f, brightness = 1f); "vivid" -> it.copy(invert = false, saturation = 1.4f, contrast = 1.05f, brightness = 1f); "soft" -> it.copy(invert = false, saturation = .85f, contrast = .92f, brightness = .97f); else -> it.copy(invert = false, saturation = 1f, contrast = 1f, brightness = 1f) } }
+            Chips(listOf("normal" to L("기본"), "soft" to L("부드럽게"), "gray" to L("흑백"), "vivid" to L("선명하게")), when { b.saturation == 0f -> "gray"; b.saturation > 1f -> "vivid"; b.contrast < 1f -> "soft"; else -> "normal" }) { k ->
+                set { when (k) { "gray" -> it.copy(saturation = 0f, contrast = 1f, brightness = 1f); "vivid" -> it.copy(saturation = 1.4f, contrast = 1.05f, brightness = 1f); "soft" -> it.copy(saturation = .85f, contrast = .92f, brightness = .97f); else -> it.copy(saturation = 1f, contrast = 1f, brightness = 1f) } }
             }
         }
         Title(L("글꼴"))

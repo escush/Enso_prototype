@@ -1,5 +1,8 @@
 package com.timmnery.enso.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.text.input.TextFieldValue
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -20,6 +23,8 @@ import androidx.lifecycle.lifecycleScope
 import com.timmnery.enso.L
 import com.timmnery.enso.Local
 import com.timmnery.enso.MainActivity
+import com.timmnery.enso.Zen
+import com.timmnery.enso.get
 import com.timmnery.enso.core.*
 import com.timmnery.enso.host
 import kotlinx.coroutines.Job
@@ -44,8 +49,8 @@ private fun tool(id: String, name: String, keys: String = ""): Shortcut { val t 
 
 val SHORTCUTS = listOf(
     Shortcuts(L("젠"), listOf(
-        Shortcut("compact", L("사이드바 축소 모드"), "Ctrl+S", stay = true) { if (ui.wide) { b.set { it.copy(compact = !it.compact) }; ui.drawer = false } else ui.drawer = !ui.drawer },
-        Shortcut("list", L("탭 목록 잠깐 보기"), "Ctrl+Alt+S", stay = true) { if (!ui.covered) ui.drawer = !ui.drawer && !(ui.wide && !b.local.value.compact) },
+        Shortcut("compact", L("사이드바 축소 모드"), "Ctrl+S", stay = true) { ui.side() },
+        Shortcut("list", L("탭 목록 잠깐 보기"), "Ctrl+Alt+S", stay = true) { if (!ui.covered) ui.drawer = !ui.drawer && !ui.docked },
         Shortcut("spaceNext", L("다음 스페이스"), "Ctrl+Alt+Right", again = true) { space(1) },
         Shortcut("spacePrev", L("이전 스페이스"), "Ctrl+Alt+Left", again = true) { space(-1) },
         Shortcut("splitV", L("좌우로 나눠 보기"), "Ctrl+Alt+V", page = true) { split(it, "vsep") },
@@ -54,7 +59,7 @@ val SHORTCUTS = listOf(
         Shortcut("unsplit", L("분할 끝내기"), "Ctrl+Alt+U", page = true) { id -> b.edit { it.endSplit(id) } },
         Shortcut("split", L("함께 볼 탭 고르기"), "Ctrl+Shift+8", page = true) { BY_ID.getValue("split").run(ui, it, activity) },
         Shortcut("pin", L("탭 고정하고 풀기"), "Ctrl+Shift+D", page = true) { id -> if (b.lib[id]?.normal == false) { b.unpin(id); b.note(L("탭 고정을 풀었어요")) { b.pin(id) } } else BY_ID.getValue("pin").run(ui, id, activity) },
-        Shortcut("clear", L("고정 안 한 탭 모두 닫기"), "Ctrl+Shift+K") { b.clearOpen(b.space) },
+        Shortcut("clear", L("고정 안 한 탭 모두 닫기"), "Ctrl+Shift+K") { ui.clear(b.space) },
         tool("copy", L("주소 복사"), "Ctrl+Shift+C"),
         Shortcut("markdown", L("마크다운으로 주소 복사"), "Ctrl+Alt+Shift+C", page = true) { id -> b.live(id)?.content?.let { copy(ui, "[${it.title}](${it.url})") } },
         Shortcut("expand", L("글랜스를 탭으로 열기"), "Ctrl+O") { b.keepGlance() },
@@ -109,6 +114,11 @@ private val USUAL = BY_KEY.mapValues { it.value.keys }
 private fun shortcut(id: String): Shortcut? = BY_KEY[id] ?: BY_ID[id]?.let { tool(id, it.name) }
 fun keymap(l: Local) = Keymap(USUAL, l.mine.shortcuts)
 
+/** 사이트에도 같은 단축키가 있을 때 누가 먼저인지: ask(한 번은 사이트, 두 번은 엔소), zen(엔소), website(사이트). 처음 값은 젠과 같아요. */
+fun clash(l: Local, id: String, c: Combo?): String = l.mine.clash[id] ?: if (c?.polite == true) "ask" else "zen"
+/** 탭을 여닫는 키처럼 사이트에 넘기면 안 되는 것. */
+val RESERVED = setOf("plus", "close", "reopen", "secret", "address", "tabNext", "tabPrev", "settings")
+
 /** 숫자로 바로 가는 키. 자리가 정해져 있어서 바꾸지 않아요. */
 private fun number(c: Combo): Shortcut? {
     val n = c.key.singleOrNull()?.digitToIntOrNull() ?: return null
@@ -137,8 +147,12 @@ class Keys(val ui: Ui, val activity: MainActivity) {
     private val held = mutableSetOf<Int>()
     /** 제스처 앱이 따로 누른 Ctrl, Alt, Shift와 누른 때. 진짜 키보드는 키마다 함께 눌린 키를 알려 줘요. */
     private val mods = mutableMapOf<Int, Long>()
+    /** 방금 누른 키가 진짜 키보드의 것인지. */
+    private var firm = false
     /** 페이지가 쓰는지 기다리는 일. */
     private var ready: Shortcut? = null
+    /** 사이트가 방금 가져간 단축키와 그때. 곧바로 한 번 더 누르면 엔소가 해요. */
+    private var taken = "" to 0L
     private var wait: Job? = null
 
     /**
@@ -147,7 +161,7 @@ class Keys(val ui: Ui, val activity: MainActivity) {
      */
     fun take(e: KeyEvent): Boolean {
         val code = e.keyCode
-        MODS[code]?.let { bit -> if (e.action == KeyEvent.ACTION_DOWN) mods[bit] = SystemClock.uptimeMillis() else if (e.action == KeyEvent.ACTION_UP) mods -= bit; return false }
+        MODS[code]?.let { bit -> if (e.action == KeyEvent.ACTION_DOWN) mods[bit] = SystemClock.uptimeMillis() else if (e.action == KeyEvent.ACTION_UP) { mods -= bit; if (bit == KeyEvent.META_CTRL_ON) trail = emptyList() }; return false }
         // 제스처 앱이 보낸 키는 누른 때가 늘 같을 수 있어서, 손을 떼면 잊어요.
         if (e.action == KeyEvent.ACTION_UP) { seen = 0L to 0; return held.remove(code) }
         if (e.action != KeyEvent.ACTION_DOWN) return false
@@ -155,7 +169,8 @@ class Keys(val ui: Ui, val activity: MainActivity) {
         seen = e.eventTime to code
         if (e.repeatCount == 0) held.remove(code)
         if (e.isMetaPressed || ui.core.guard.locked.value) return false
-        val meta = if (e.deviceId > 0) e.metaState else mods.filterValues { SystemClock.uptimeMillis() - it < 1_500 }.keys.fold(e.metaState) { a, x -> a or x }
+        firm = e.deviceId > 0
+        val meta = if (firm) e.metaState else mods.filterValues { SystemClock.uptimeMillis() - it < 1_500 }.keys.fold(e.metaState) { a, x -> a or x }
         val c = Combo(CODES[code] ?: return false, meta and KeyEvent.META_CTRL_ON != 0, meta and KeyEvent.META_ALT_ON != 0, meta and KeyEvent.META_SHIFT_ON != 0)
         fun eat(): Boolean { held += code; return true }
 
@@ -164,7 +179,9 @@ class Keys(val ui: Ui, val activity: MainActivity) {
         if (ui.screens.lastOrNull() == Screen.Welcome || ui.browser.ask.value != null || ui.sheet.let { it is Sheet.Ask || it is Sheet.Confirm || it is Sheet.Download || it is Sheet.Permission }) return false
         val s = keymap(b.local.value).find(c)?.let(::shortcut) ?: number(c) ?: return false
         if (e.repeatCount > 0 && !s.again) return code in held
-        if (c.polite && !ui.covered && !ui.drawer && activity.currentFocus is GeckoView && target()?.let { b.live(it)?.content?.url?.startsWith("http") } == true) {
+        val how = clash(b.local.value, s.id, c)
+        if (how == "ask" && taken.first == s.id && SystemClock.uptimeMillis() - taken.second < 2_000) { taken = "" to 0L; go(s); return eat() }
+        if (how != "zen" && !ui.covered && !ui.drawer && activity.currentFocus is GeckoView && target()?.let { b.live(it)?.content?.url?.startsWith("http") } == true) {
             ready = s; wait?.cancel(); wait = activity.lifecycleScope.launch { delay(400); answer(false) }
             return false
         }
@@ -172,7 +189,10 @@ class Keys(val ui: Ui, val activity: MainActivity) {
     }
 
     /** 페이지의 답. 페이지가 그 키를 썼으면 아무 일도 하지 않아요. 답할 수 없는 페이지면 잠깐 기다렸다가 해요. */
-    fun answer(used: Boolean) { val s = ready ?: return; ready = null; wait?.cancel(); if (!used) go(s) }
+    fun answer(used: Boolean) {
+        val s = ready ?: return; ready = null; wait?.cancel()
+        if (!used) go(s) else if (clash(b.local.value, s.id, keymap(b.local.value).of(s.id).firstOrNull()) == "ask") { taken = s.id to SystemClock.uptimeMillis(); b.note(L("사이트의 단축키예요. 한 번 더 누르면 ‘{0}’", s.name)) }
+    }
 
     private fun go(s: Shortcut) {
         if (!s.stay) { ui.sheet = null; ui.screens.clear(); ui.drawer = false }
@@ -189,7 +209,7 @@ class Keys(val ui: Ui, val activity: MainActivity) {
         when {
             b.ask.value != null -> b.ask.value = null
             ui.sheet != null || ui.screens.isNotEmpty() && ui.screens.last() != Screen.Welcome || ui.full -> activity.onBackPressedDispatcher.onBackPressed()
-            b.glance.value != null -> b.closeGlance()
+            b.glance.value != null -> activity.unglance()
             ui.drawer || ui.core.boosts.zapping.value != null -> activity.onBackPressedDispatcher.onBackPressed()
             else -> return false
         }
@@ -203,7 +223,7 @@ class Keys(val ui: Ui, val activity: MainActivity) {
     fun close(id: String) = when {
         ui.sheet != null && ui.sheet != Sheet.Find || ui.screens.isNotEmpty() -> activity.onBackPressedDispatcher.onBackPressed()
         id.isEmpty() -> Unit
-        id == b.glance.value -> b.closeGlance()
+        id == b.glance.value -> activity.unglance()
         b.lib.splitWith(id) != null -> b.closePane(id)
         else -> b.close(id)
     }
@@ -211,10 +231,21 @@ class Keys(val ui: Ui, val activity: MainActivity) {
     /** 사이드바에 보이는 순서대로의 탭. 접어 둔 폴더의 탭은 빼요. */
     fun row(): List<String> = when {
         b.secret.value -> if (b.veiled) emptyList() else b.secrets()
-        b.hidden(b.space) -> b.lib.essentials(b.space).map { it.id }
-        else -> b.lib.essentials(b.space).map { it.id } + lines(b.lib, b.space, b.local.value.collapsed, emptyMap(), b.current?.id).filterIsInstance<NodeLine>().filter { it.node !is Node.Folder }.flatMap { b.tabsIn(it.node) }.map { it.id }
+        b.hidden(b.space) -> b.essentials(b.space).map { it.id }
+        else -> b.essentials(b.space).map { it.id } + lines(b.lib, b.space, b.local.value.collapsed, emptyMap(), b.current?.id).flatMap { l -> when (l) { is NodeLine -> if (l.node is Node.Folder) emptyList() else b.tabsIn(l.node); is TileLine -> l.nodes.filter { it !is Node.Folder }.flatMap(b::tabsIn); else -> emptyList() } }.map { it.id }
     }
-    fun walk(by: Int) { val all = row(); if (all.isEmpty()) return; b.closeGlance(); val at = all.indexOf(b.current?.id); b.select(all[if (at < 0) (if (by > 0) 0 else all.lastIndex) else (at + by).mod(all.size)]) }
+    /** Ctrl+Tab으로 넘기는 동안의 차례와 지금 자리. 최근에 본 순서로 넘길 때, Ctrl을 떼기 전까지는 순서가 바뀌지 않아야 해요. */
+    private var trail = emptyList<String>(); private var spot = 0; private var turned = 0L
+    fun walk(by: Int) {
+        val l = b.local.value; val now = b.current?.id; val time = SystemClock.uptimeMillis()
+        // 젠처럼, 건너뛰기로 한 탭은 빼요.
+        fun mine() = this@Keys.row().filter { it == now || !(l[Zen.skipEssentials] && b.lib[it]?.essential == true) && !(l[Zen.skipAsleep] && b.live(it)?.engineState?.engineSession == null) }
+        val again = trail.isNotEmpty() && time - turned < if (mods.isEmpty() && !firm) 1_500 else 30_000
+        if (!again || !l[Zen.cycle]) { trail = mine().let { all -> if (l[Zen.cycle]) all.sortedByDescending { b.live(it)?.lastAccess ?: 0 } else all }; spot = trail.indexOf(now) }
+        turned = time; if (trail.isEmpty()) return
+        b.closeGlance(); spot = if (spot < 0) (if (by > 0) 0 else trail.lastIndex) else (spot + by).mod(trail.size)
+        val to = trail[spot]; if (b.lib[to] != null || b.live(to) != null) b.select(to) else trail = emptyList()
+    }
     fun space(by: Int) { val all = b.lib.spaces; b.goSpace(all[(all.indexOfFirst { it.id == b.space } + by).mod(all.size)].id) }
 
     /** 젠처럼, 나눠 보는 중이면 모양만 바꾸고 아니면 다음 탭과 나눠 봐요. */
@@ -232,8 +263,8 @@ class Keys(val ui: Ui, val activity: MainActivity) {
     fun zoom(id: String, step: Int) {
         val c = b.live(id)?.content ?: return; val site = host(c.url); if (!c.url.startsWith("http") || site.isEmpty()) return
         val now = ui.core.boosts.zoom(site, c.private)
-        val next = when { step > 0 -> ZOOMS.firstOrNull { it > now } ?: now; step < 0 -> ZOOMS.lastOrNull { it < now } ?: now; else -> 100 }
-        ui.core.boosts.zoom(site, next, c.private); b.note("$next%")
+        val next = when { step > 0 -> ZOOMS.firstOrNull { it > now } ?: now; step < 0 -> ZOOMS.lastOrNull { it < now } ?: now; else -> null }
+        ui.core.boosts.zoom(site, next, c.private); b.note("${next ?: ui.core.local.value.mine.page}%")
     }
 
     fun mute(id: String) { val m = b.live(id)?.mediaSessionState; if (m == null) b.note(L("소리 나는 영상이 없어요")) else m.controller.muteAudio(!m.muted) }
@@ -281,18 +312,25 @@ fun KeysScreen() {
     @Composable fun Line(name: String, keys: String?, onClick: (() -> Unit)? = null) =
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).then(if (onClick != null) Modifier.tap(ink.cardText, RoundedCornerShape(12.dp), onClick = onClick) else Modifier).heightIn(min = 46.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Label(name, ink.cardText, Modifier.weight(1f)); Spacer(Modifier.width(12.dp))
-            if (keys == null) Label(L("없음"), ink.cardFaint, size = 13.sp) else Box(Modifier.background(ink.cardSoft, RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 4.dp)) { Label(keys, ink.cardText, size = 13.sp) }
+            if (keys == "") Icon(Ic.reload, ink.cardFaint, 18.dp) else if (keys == null) Label(L("없음"), ink.cardFaint, size = 13.sp) else Box(Modifier.background(ink.cardSoft, RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 4.dp)) { Label(keys, ink.cardText, size = 13.sp) }
         }
+    var find by remember { mutableStateOf(TextFieldValue()) }; val q = find.text.trim().lowercase().replace(" ", "")
+    fun has(name: String, keys: String?) = q.isEmpty() || q in name.lowercase().replace(" ", "") || keys != null && q in keys.lowercase().replace(" ", "")
     Frame(L("단축키"), trailing = { IconButton(Ic.plus, L("다른 기능에 단축키 붙이기"), ink.cardText) { ui.sheet = Sheet.Tools(L("어떤 기능에 붙일까요?"), null, "", none = false) { t -> if (t != null) ui.key(t) } } }) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item { Label(L("PC 젠과 같은 키예요. 연결한 키보드, 덱스, 원핸드 오퍼레이션 같은 제스처 앱에서 보낸 키를 모두 받아요. 누르면 바꿀 수 있어요"), ink.cardFaint, Modifier.padding(horizontal = 20.dp, vertical = 4.dp), size = 13.sp, lines = 3) }
-            val more = local.mine.shortcuts.keys.filter { it !in USUAL }.mapNotNull(::shortcut)
-            (if (more.isEmpty()) SHORTCUTS else listOf(Shortcuts(L("내가 붙인 것"), more)) + SHORTCUTS).forEachIndexed { i, g ->
-                item("h$i") { Head(g.name) }
-                if (g === SHORTCUTS[0]) item { Line(L("스페이스 1~10으로 가기"), "Alt + 1 ~ 0") }
-                if (g === SHORTCUTS[1]) item { Line(L("탭 1~8로 가기"), "Ctrl + 1 ~ 8"); Line(L("마지막 탭으로 가기"), "Ctrl + 9") }
-                items(g.all, key = { "$i${it.id}" }) { s -> Line(s.name, map.of(s.id).firstOrNull()?.label) { ui.key(s.id) } }
+            item { Field(find, { find = it }, L("기능 이름이나 키로 찾기"), Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) }
+            // 바꾼 것을 맨 위에 모아서 보여 줘요.
+            val more = (local.mine.shortcuts.keys + local.mine.clash.keys).mapNotNull(::shortcut)
+            val all = (if (more.isEmpty()) SHORTCUTS else listOf(Shortcuts(L("내 단축키"), more)) + SHORTCUTS).map { g -> g to g.all.filter { has(it.name, map.of(it.id).firstOrNull()?.label) } }
+            all.forEachIndexed { i, (g, some) ->
+                val fixed = (if (g === SHORTCUTS[0]) listOf(L("스페이스 1~10으로 가기") to "Alt + 1 ~ 0") else if (g === SHORTCUTS[1]) listOf(L("탭 1~8로 가기") to "Ctrl + 1 ~ 8", L("마지막 탭으로 가기") to "Ctrl + 9") else emptyList()).filter { has(it.first, it.second) }
+                if (some.isNotEmpty() || fixed.isNotEmpty()) item("h$i") { Head(g.name) }
+                items(fixed, key = { it.second }) { Line(it.first, it.second) }
+                items(some, key = { "$i${it.id}" }) { s -> Line(s.name, map.of(s.id).firstOrNull()?.label) { ui.key(s.id) } }
             }
+            if (all.all { it.second.isEmpty() }) item { Empty(L("찾는 단축키가 없어요")) }
+            if (more.isNotEmpty() && q.isEmpty()) item { Spacer(Modifier.height(10.dp)); Line(L("모든 단축키를 처음으로 되돌리기"), "") { ui.sheet = Sheet.Confirm(L("모든 단축키를 처음으로 되돌릴까요?"), L("바꾸거나 붙인 단축키가 지워져요"), L("되돌리기")) { ui.browser.set { it.copy(mine = it.mine.copy(shortcuts = emptyMap(), clash = emptyMap())) } } } }
         }
     }
 }
@@ -341,6 +379,14 @@ fun ColumnScope.KeyCard(id: String) {
                 row.forEach { k -> Cap(Combo(k).label, pick?.key == k, Modifier.weight(1f), most <= 6) { keys.choose(held.copy(key = k)) } }
                 if (side > 0) Spacer(Modifier.weight(side))
             } }
+        }
+    }
+    // 젠처럼, 사이트에도 같은 단축키가 있을 때 누가 먼저인지 정해요.
+    if (id !in RESERVED && (now.isNotEmpty() || pick != null)) {
+        val how = clash(local, id, now.firstOrNull())
+        Label(L("사이트에도 같은 단축키가 있으면"), ink.cardFaint, Modifier.padding(start = 20.dp, bottom = 6.dp), size = 13.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+            Chips(listOf("ask" to L("한 번은 사이트, 두 번은 엔소"), "zen" to L("엔소 먼저"), "website" to L("사이트 먼저")), how) { v -> ui.browser.set { it.copy(mine = it.mine.copy(clash = it.mine.clash + (id to v))) } }
         }
     }
     if (id in local.mine.shortcuts && id in USUAL) MenuRow(L("처음 키로 되돌리기"), Ic.reload) { keys.keep(id) { m -> local.mine.shortcuts - id }; ui.sheet = null }

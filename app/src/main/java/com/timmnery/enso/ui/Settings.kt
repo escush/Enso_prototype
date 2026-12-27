@@ -33,64 +33,86 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-/** 설정의 첫 화면. 갈래만 보여 주고, 자세한 건 들어가서 바꿔요. */
+/** 설정의 갈래 하나. [words]는 그 안에 있는 설정들의 이름으로, 설정을 찾을 때 봐요. */
+private class Part(val name: String, val glyph: Glyph, val to: Screen, vararg val words: String)
+
+/** 젠의 설정 창과 같은 순서와 묶음이에요. */
+private val PARTS = listOf(
+    listOf(
+        Part(L("일반"), Ic.gear, Screen.Usual, L("기본 브라우저"), L("PC 젠과 동기화"), L("이전에 열었던 탭 다시 열기"), L("종료했던 탭에서 다시 시작하기"), L("받을 폴더"), L("받기 전에 확인"), L("와이파이에서만 받기")),
+        Part(L("모양"), Ic.palette, Screen.Mine, L("하단 바와 메뉴"), L("버튼 배치"), L("메뉴 편집"), L("탭을 오른쪽에 표시하기"), L("탭 목록에 새 탭 버튼 표시하기"), L("새 탭 버튼을 위에 표시하기"), L("화면 채우기"), L("밝기"), L("폰 배경화면의 색 쓰기"), L("어두운 페이지"), L("페이지 크기"), L("글자 크기"), L("글꼴"), L("화면마다 따로 배치하기"), L("스페이스 테마"), L("모서리 둥글기"), L("에센셜 한 줄에")),
+        Part(L("탭"), Ic.tab, Screen.Tabs, L("새 탭을 누르면"), L("시작 페이지 꾸미기"), L("새 탭으로 연 링크로 바로 이동하기"), L("다른 앱의 링크를 보던 탭 옆에 열기"), L("탭을 닫으면 최근에 본 탭으로 이동하기"), L("더 돌아갈 곳이 없을 때 뒤로 가면 탭 닫기"), L("여러 탭을 닫기 전에 물어보기"), L("엔소를 열 때 고정한 탭을 처음 주소로 되돌리기"), L("컨테이너마다 다른 에센셜 쓰기"), L("고정한 탭을 닫으면"), L("컨테이너 탭을 열면 그 컨테이너의 스페이스로 이동하기"), L("스페이스의 기본 컨테이너는 색 표시 숨기기"), L("Ctrl+Tab으로 넘길 때")),
+        Part(L("컨테이너"), Ic.boxes, Screen.Boxes, L("컨테이너 추가")),
+        Part(L("링크"), Ic.link, Screen.Links, L("다른 앱의 링크를 작은 창으로 열기"), L("다른 사이트로 가는 링크를 글랜스로 열기"), L("링크를 길게 누르면 바로 글랜스로 열기"), L("글랜스를 여는 키"), L("스페이스 경로 설정")),
+        Part(L("검색"), Ic.search, Screen.Search, L("기본 검색 엔진"), L("검색어 제안"), L("비밀 탭에서도 제안하기"), L("검색할 때 기록 보이기"), L("스페이스 키로도 사이트 검색 시작하기"), L("검색 엔진 추가")),
+        Part(L("언어"), Ic.translate, Screen.Speech, L("언어 (Language)"), L("웹사이트의 언어"), L("웹페이지 번역"), L("다른 언어의 페이지에서 번역을 권하기"), L("늘 번역할 언어와 번역하지 않을 언어"), L("인터넷 없이 번역하기")),
+        Part(L("단축키"), Ic.keys, Screen.Keys),
+        Part(L("연동"), Ic.spark, Screen.Ties, L("고정한 탭과 에센셜의 새 소식 보기"), L("Gmail의 안 읽은 메일"), L("노션의 최근 페이지"), L("피그마의 최근 파일")),
+        Part(L("고급"), Ic.wrench, Screen.More, L("당겨서 새로고침"), L("음량 버튼으로 넘기기"), L("부드러운 스크롤 사용"), L("페이지에서 항상 커서 키로 이동하기"), L("입력을 시작하면 바로 페이지에서 찾기"), L("DRM으로 보호된 영상 재생하기"), L("영상에 PIP 버튼 표시하기"), L("영상 탭을 떠나면 PIP로 보기"), L("백그라운드 재생"), L("탭을 옮길 때 진동으로 알려 주기"), L("하단 바가 숨어 있을 때 탭을 바꾸면 잠깐 보여 주기"), L("확대하면 글줄 맞추기"), L("모든 사이트 부스트")),
+    ),
+    listOf(
+        Part(L("개인 정보 및 보안"), Ic.shield, Screen.Safe, L("광고 차단"), L("추적 방지 기능"), L("추적 거부 신호 보내기"), L("HTTPS 전용 모드"), L("보안 DNS"), L("비밀 탭 잠그기"), L("엔소를 완전히 종료하면"), L("앱 잠금"), L("앱을 닫으면 지우기"), L("방문 기록 보관"), L("인터넷 사용 기록 지우기")),
+        Part(L("비밀번호와 자동 입력"), Ic.key, Screen.Fill, L("비트워든"), L("비밀번호 저장"), L("저장한 비밀번호"), L("카드 저장하고 채우기"), L("저장한 카드"), L("주소 저장하고 채우기"), L("저장한 주소")),
+        Part(L("권한"), Ic.rights, Screen.Rights, L("웹사이트 알림"), L("새 창과 팝업"), L("다른 앱 열기"), L("사이트별 설정")),
+        Part(L("접근성"), Ic.ease, Screen.Ease, L("영상 자동 재생"), L("크기와 글꼴"), L("움직임 줄이기"), L("화면 필터")),
+    ),
+    listOf(
+        Part(L("확장 프로그램"), Ic.puzzle, Screen.Addons),
+        Part(L("웹앱"), Ic.grid, Screen.Apps, L("설치한 웹앱"), L("홈 화면에 추가")),
+        Part(L("백업과 옮겨 오기"), Ic.save, Screen.Data, L("다른 브라우저에서 옮겨 오기"), L("백업 내보내기"), L("백업 불러오기"), L("자동 사본에서 되돌리기")),
+        Part(L("엔소 정보"), Ic.info, Screen.About, L("브라우저 엔진"), L("엔소가 연결하는 곳"), L("오픈소스"), L("소스 코드")),
+    ),
+)
+
+/** 설정의 첫 화면. 젠의 설정 창처럼 갈래만 보여 주고, 위에서 설정을 찾을 수 있어요. [now]는 넓은 화면에서 옆에 펼쳐 둔 갈래예요. */
 @Composable
-fun SettingsScreen() {
-    val ui = LocalUi.current; val local by ui.browser.local.collectAsState(); val sync by ui.core.account.view.collectAsState()
-    @Composable fun Part(name: String, about: String?, glyph: Glyph, to: Screen) = Item(name, about, glyph, onClick = { ui.show2(to) })
+fun SettingsScreen(now: Screen? = null) {
+    val ui = LocalUi.current; val ink = LocalInk.current; val sync by ui.core.account.view.collectAsState(); var find by remember { mutableStateOf(TextFieldValue()) }
+    @Composable fun Line(p: Part) { val on = p.to == now
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp).background(if (on) ink.cardSoft else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(14.dp)).tap(ink.cardText, RoundedCornerShape(14.dp)) { ui.part(p.to) }.height(50.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(p.glyph, ink.cardText.copy(alpha = .8f), 21.dp); Spacer(Modifier.width(16.dp)); Label(p.name, ink.cardText, size = 15.sp)
+        }
+    }
     Frame(L("설정")) {
-        Column(Modifier.verticalScroll(ui.place).padding(bottom = 32.dp)) {
-            Part(L("PC 젠과 동기화"), when { sync.needsLogin -> L("다시 연결해 주세요"); sync.signedIn -> sync.email ?: L("연결됨"); else -> L("연결 안 됨") }, Ic.sync, Screen.Connect)
-            Head(L("모양과 조작"))
-            Part(L("화면"), L("화면 채우기, 밝기, 테마"), Ic.phone, Screen.Mine)
-            Part(L("하단 바와 메뉴"), L("버튼 배치, 메뉴 편집, 쓸기"), Ic.menu, Screen.Dock)
-            Part(L("단축키"), L("키보드와 제스처 앱에서 쓰는 키"), Ic.keys, Screen.Keys)
-            Part(L("접근성"), L("영상 자동 재생, 글자 크기, 화면 필터"), Ic.ease, Screen.Ease)
-            Head(L("웹"))
-            Part(L("웹페이지"), L("광고 차단, 확장 프로그램, 글꼴"), Ic.globe, Screen.Web)
-            Part(L("검색"), local.search.name, Ic.search, Screen.Search)
-            Part(L("번역"), if (local.mine.always.isEmpty()) L("저절로 번역할 언어, 인터넷 없이 번역하기") else local.mine.always.sorted().joinToString(", ") { tongue(it) ?: it } + L("는 저절로 번역해요"), Ic.translate, Screen.Tongues)
-            Part(L("웹사이트 알림"), if (!local.safe.notices) L("꺼짐") else if (local.mine.live) L("앱을 닫아도 바로 받아요") else L("사이트가 알림을 보내면 폰 알림으로 와요"), Ic.bell, Screen.Notices)
-            Head(L("보안"))
-            Part(L("로그인과 자동 입력"), L("비트워든, 비밀번호, 카드, 주소"), Ic.lock, Screen.Fill)
-            Part(L("개인 정보 및 보안"), L("추적 방지, 앱 잠금, 기록 지우기"), Ic.shield, Screen.Safe)
-            Head(L("그 밖에"))
-            Part(L("일반"), L("기본 브라우저, 언어, 새 탭"), Ic.gear, Screen.Usual)
-            Part(L("백업과 옮겨 오기"), L("북마크와 비밀번호 가져오기, 되돌리기"), Ic.save, Screen.Data)
-            Item(L("엔소 {0}", BuildConfig.VERSION_NAME), L("Gecko 엔진 · 오픈소스 정보 보기"), Ic.file, onClick = {
-                ui.sheet = Sheet.Confirm(L("오픈소스"), L("이 앱은 Mozilla의 GeckoView와 Android Components(MPL 2.0)를 써요. 색 계산은 Zen Browser(MPL 2.0), 아이콘은 Ionicons(MIT)에서 가져왔어요. 광고 차단은 uBlock Origin(GPL 3.0), 필터 목록은 EasyList(GPL 3.0)와 filterslists-KO(GPL 3.0)예요.\n\nZen Browser나 Mozilla가 만든 앱이 아니에요."), L("확인")) { }
-            })
+        Field(find, { find = it }, L("설정에서 찾기"), Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
+        val q = find.text.trim().replace(" ", "").lowercase()
+        Column(Modifier.verticalScroll(if (q.isEmpty()) ui.place else rememberScrollState()).padding(top = 6.dp, bottom = 32.dp)) {
+            if (q.isNotEmpty()) {
+                fun has(s: String) = q in s.replace(" ", "").lowercase()
+                val hits = PARTS.flatten().flatMap { p -> (if (has(p.name)) listOf(p to null) else emptyList()) + p.words.filter(::has).map { p to it } } + SHORTCUTS.flatMap { it.all }.filter { has(it.name) }.take(4).map { PARTS[0][7] to it.name }
+                if (hits.isEmpty()) Empty(L("찾는 설정이 없어요"))
+                hits.forEach { (p, w) -> Item(w ?: p.name, if (w == null) null else p.name, p.glyph, onClick = { ui.part(p.to) }) }
+                return@Column
+            }
+            if (sync.needsLogin || !sync.signedIn) Item(L("PC 젠과 동기화"), if (sync.needsLogin) L("다시 연결해 주세요") else L("스페이스, 탭, 설정을 PC와 똑같이 맞춰요"), Ic.sync, onClick = { ui.part(Screen.Connect) })
+            PARTS.forEachIndexed { i, group -> if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 9.dp).height(1.dp).background(ink.cardText.copy(alpha = .1f))); group.forEach { Line(it) } }
         }
     }
 }
 
-/** 일반: 기본 브라우저, 언어, 앱을 열 때. */
+/** 일반: 기본 브라우저, 동기화, 시작, 다운로드. */
 @Composable
 fun UsualScreen() {
-    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val context = LocalContext.current; val activity = LocalActivity.current; val local by b.local.collectAsState()
+    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val context = LocalContext.current; val local by b.local.collectAsState(); val m = local.mine; val sync by ui.core.account.view.collectAsState()
+    fun set(change: (Mine) -> Mine) = b.set { it.copy(mine = change(it.mine)) }
     val role = remember { if (Build.VERSION.SDK_INT >= 29) context.getSystemService(RoleManager::class.java) else null }
     var main by remember { mutableStateOf(Build.VERSION.SDK_INT >= 29 && role?.isRoleHeld(RoleManager.ROLE_BROWSER) == true) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (Build.VERSION.SDK_INT >= 29) main = role?.isRoleHeld(RoleManager.ROLE_BROWSER) == true }
-    var spoken by remember { mutableStateOf(Lang.picked(context)) }
-    val tongues = listOf("" to L("폰 설정 따르기"), "ko" to L("한국어"), "en" to "English")
-    Frame(L("일반")) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            Item(L("기본 브라우저"), if (main) L("다른 앱의 링크가 여기서 열려요") else L("다른 앱의 링크를 여기서 열려면 켜 주세요"), onClick = {
-                if (role != null && Build.VERSION.SDK_INT >= 29 && !main) ask.call(role.createRequestRoleIntent(RoleManager.ROLE_BROWSER), b) else ask.call(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), b)
-            }) { if (main) Icon(Ic.check, ink.accentOnCard, 19.dp) }
-            Item(L("언어 (Language)"), tongues.firstOrNull { it.first == spoken }?.second, onClick = {
-                ui.sheet = Sheet.Pick(L("언어"), tongues.map { (tag, name) -> Choice(name, on = tag == spoken) {
-                    if (Lang.would(context, tag) == Lang.en) { Lang.pick(context, tag); spoken = tag }
-                    else ui.sheet = Sheet.Confirm(L("언어를 바꿀까요?"), if (local.safe.stay) L("엔소가 한 번 다시 켜져요") else L("엔소가 한 번 다시 켜져요. 열어 둔 비밀 탭은 닫혀요"), L("바꾸기")) { Lang.pick(context, tag); activity.again() }
-                } })
-            })
-            val starts = listOf("last" to L("마지막에 보던 탭"), "home" to L("탭 목록"))
-            Item(L("앱을 열 때"), starts.first { it.first == local.mine.start }.second, onClick = { ui.sheet = Sheet.Pick(L("앱을 열 때"), starts.map { (k, n) -> Choice(n, on = k == local.mine.start) { b.set { it.copy(mine = it.mine.copy(start = k)) } } }) })
-            val fresh = listOf("search" to L("바로 검색창"), "page" to L("고정한 사이트 보기"))
-            Item(L("새 탭을 누르면"), fresh.first { (it.first == "page") == (local.mine.tab == "page") }.second, onClick = { ui.sheet = Sheet.Pick(L("새 탭을 누르면"), fresh.map { (k, n) -> Choice(n, on = k == local.mine.tab) { b.set { it.copy(mine = it.mine.copy(tab = k)) } } }) })
-            FolderRow(local.mine.folder)
-            Item(L("스페이스 경로 설정"), L("주소에 따라 정해 둔 스페이스에서 열어요"), onClick = { ui.show2(Screen.Routes) })
-        }
+    Pane(L("일반")) {
+        Item(L("기본 브라우저"), if (main) L("다른 앱의 링크가 여기서 열려요") else L("다른 앱의 링크를 여기서 열려면 켜 주세요"), onClick = {
+            if (role != null && Build.VERSION.SDK_INT >= 29 && !main) ask.call(role.createRequestRoleIntent(RoleManager.ROLE_BROWSER), b) else ask.call(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), b)
+        }) { if (main) Icon(Ic.check, ink.accentOnCard, 19.dp) }
+        Toggle(L("기본 브라우저인지 늘 확인하기"), Zen.check)
+        Head(L("동기화"))
+        Item(L("PC 젠과 동기화"), when { sync.needsLogin -> L("다시 연결해 주세요"); sync.signedIn -> sync.email ?: L("연결됨"); else -> L("연결 안 됨") }, onClick = { ui.show2(Screen.Connect) })
+        Head(L("시작"))
+        val back = Zen.start.now() == 3
+        Item(L("이전에 열었던 탭 다시 열기"), if (back) null else L("엔소를 열 때 고정한 탭과 에센셜만 남겨요")) { Switch(back) { on -> b.put(Zen.start, if (on) 3 else 1) } }
+        if (back) Item(L("종료했던 탭에서 다시 시작하기"), if (m.start == "home") L("엔소를 열면 탭 목록이 보여요") else null) { Switch(m.start != "home") { on -> set { it.copy(start = if (on) "last" else "home") } } }
+        Head(L("다운로드"))
+        FolderRow(m.folder)
+        Item(L("받기 전에 확인"), L("이름을 보여주고 물어본 뒤에 받아요")) { Switch(m.ask) { on -> set { it.copy(ask = on) } } }
+        Item(L("와이파이에서만 받기"), L("모바일 데이터일 때는 기다렸다가 받아요")) { Switch(m.wifi) { on -> set { it.copy(wifi = on) } } }
     }
 }
 
@@ -113,16 +135,16 @@ fun DataScreen() {
     val keysOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { write(it) { core.move.passwordsOut() } }
     Frame(L("백업과 옮겨 오기")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            Item(L("다른 브라우저에서 옮겨 오기"), L("브레이브, 크롬, 삼성 인터넷의 북마크와 비밀번호"), Ic.book, onClick = {
+            Item(L("다른 브라우저에서 옮겨 오기"), L("브레이브, 크롬, 삼성 인터넷의 북마크와 비밀번호"), onClick = {
                 ui.sheet = Sheet.Pick(L("북마크와 비밀번호"), listOf(
                     Choice(L("북마크 가져오기 (HTML 파일)"), Ic.download) { marksIn.call(arrayOf("text/html", "text/plain", "application/octet-stream"), b) },
                     Choice(L("비밀번호 가져오기 (CSV 파일)"), Ic.download) { keysIn.call(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream"), b) },
                     Choice(L("북마크 내보내기"), Ic.share) { marksOut.call(L("북마크-{0}.html", LocalDate.now()), b) },
                     Choice(L("비밀번호 내보내기"), Ic.share) { activity.unlock(L("비밀번호 내보내기")) { ui.sheet = Sheet.Confirm(L("비밀번호를 파일로 내보낼까요?"), L("파일에는 비밀번호가 그대로 적혀요. 다 쓴 뒤에 꼭 지워 주세요"), L("내보내기")) { keysOut.call(L("비밀번호-{0}.csv", LocalDate.now()), b) } } }))
             })
-            Item(L("백업 내보내기"), L("스페이스, 탭, 폴더, 부스트, 설정을 파일로 저장해요"), Ic.share, onClick = { export.call(L("엔소-백업-{0}.json", LocalDate.now()), b) })
-            Item(L("백업 불러오기"), null, Ic.download, onClick = { import.call(arrayOf("application/json", "text/plain", "application/octet-stream"), b) })
-            Item(L("자동 사본에서 되돌리기"), L("탭 목록을 하루에 한 번씩 14일 동안 남겨 둬요"), Ic.clock, onClick = {
+            Item(L("백업 내보내기"), L("스페이스, 탭, 폴더, 부스트, 설정을 파일로 저장해요"), onClick = { export.call(L("엔소-백업-{0}.json", LocalDate.now()), b) })
+            Item(L("백업 불러오기"), onClick = { import.call(arrayOf("application/json", "text/plain", "application/octet-stream"), b) })
+            Item(L("자동 사본에서 되돌리기"), L("탭 목록을 하루에 한 번씩 14일 동안 남겨 둬요"), onClick = {
                 val copies = core.sideFile.copies()
                 if (copies.isEmpty()) b.note(L("아직 사본이 없어요. 내일부터 생겨요"))
                 else ui.sheet = Sheet.Pick(L("언제로 되돌릴까요?"), copies.map { f -> Choice(f.name.removePrefix("side-").removeSuffix(".json")) { runCatching { core.replace(SyncState.fromJson(Json.parseToJsonElement(f.readText()).jsonObject).library) }.onSuccess { b.note(L("탭 목록을 되돌렸어요")) }.onFailure { b.note(L("사본을 읽지 못했어요")) } } })
@@ -132,6 +154,10 @@ fun DataScreen() {
 }
 
 fun Ui.show2(s: Screen) { sheet = null; screens += s }
+/** 설정의 갈래를 골라요. 넓은 화면에서는 옆에 펼치고, 좁은 화면에서는 들어가요. */
+fun Ui.part(s: Screen) { val at = screens.indexOf(Screen.Settings); if (wide && at >= 0) while (screens.size > at + 1) screens.removeAt(screens.lastIndex); show2(s) }
+/** 한 화면 뒤로 가요. 넓은 화면에서 갈래를 펼쳐 둔 것뿐이면 설정을 닫아요. */
+fun Ui.leaf() { val at = screens.indexOf(Screen.Settings); if (wide && at >= 0 && screens.size == at + 2 && screens.last().beside) screens.removeAt(screens.lastIndex); screens.removeLastOrNull() }
 
 // ---- 스페이스 경로 ----
 

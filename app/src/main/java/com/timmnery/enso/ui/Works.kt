@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -41,11 +42,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import mozilla.components.concept.engine.mediasession.MediaSession
 import androidx.compose.ui.viewinterop.AndroidView
 import com.timmnery.enso.*
 import com.timmnery.enso.core.Library
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -56,7 +59,7 @@ import mozilla.components.concept.engine.translate.TranslationError
 import mozilla.components.concept.engine.translate.TranslationOptions
 import org.mozilla.geckoview.GeckoView
 
-private val paper @Composable get() = LocalInk.current
+internal val paper @Composable get() = LocalInk.current
 
 // ---- 번역 ----
 
@@ -68,7 +71,8 @@ fun Ui.mother(): String = browser.local.value.mine.lang.ifEmpty { Lang.phone.lan
 @Composable
 fun foreign(id: String?): Boolean {
     val ui = LocalUi.current; val m = ui.browser.local.collectAsState().value.mine; val mother = ui.mother()
-    return watch(id, mother, m.never, m.still) { s -> val t = s.tab(id)?.translationsState; val l = t?.translationEngineState?.detectedLanguages; t?.isTranslated == true || (l?.supportedDocumentLang == true && l.documentLangTag?.substringBefore('-').let { it != null && it != mother && it !in m.never } && host(s.tab(id)?.content?.url.orEmpty()) !in m.still) }
+    val able = com.timmnery.enso.Zen.translate.now(); val offer = com.timmnery.enso.Zen.offer.now()
+    return able && watch(id, mother, m.never, m.still, offer) { s -> val t = s.tab(id)?.translationsState; val l = t?.translationEngineState?.detectedLanguages; t?.isTranslated == true || (offer && l?.supportedDocumentLang == true && l.documentLangTag?.substringBefore('-').let { it != null && it != mother && it !in m.never } && host(s.tab(id)?.content?.url.orEmpty()) !in m.still) }
 }
 
 @Composable
@@ -113,7 +117,7 @@ fun ColumnScope.TranslateCard() {
     val address = ui.browser.current?.content?.url.orEmpty()
     if (address.startsWith("http") && ui.browser.current?.content?.private != true && (can == false || t.translationError != null || (all != null && page != null && from == null)))
         Item(L("구글 번역으로 보기"), L("이 페이지의 주소를 구글에 보내요"), Ic.globe, onClick = { ui.sheet = null; ui.browser.open("https://translate.google.com/translate?sl=auto&tl=$mother&u=" + android.net.Uri.encode(address)) })
-    Item(L("번역 설정"), null, Ic.gear, onClick = { ui.sheet = null; ui.show2(Screen.Tongues) })
+    Item(L("번역 설정"), null, Ic.gear, onClick = { ui.sheet = null; ui.show2(Screen.Speech) })
     Spacer(Modifier.height(10.dp))
     // 번역이 끝나면 카드를 닫아서 바로 읽을 수 있게 해요.
     var was by remember { mutableStateOf(busy) }
@@ -193,45 +197,9 @@ val RATES = listOf(.5f, 1f, 1.25f, 1.5f, 2f)
 fun rate(r: Float) = (if (r % 1f == 0f) "${r.toInt()}" else "$r") + L("배")
 fun time(s: Double) = s.toInt().let { if (it >= 3600) "%d:%02d:%02d".format(it / 3600, it / 60 % 60, it % 60) else "%d:%02d".format(it / 60, it % 60) }
 
-@Composable
-fun ColumnScope.FilmsCard() {
-    val ui = LocalUi.current; val ink = paper; val id = currentId() ?: return; val core = ui.core; val scope = rememberCoroutineScope(); val activity = LocalActivity.current
-    val tab = watch(id) { it.tab(id) } ?: return; val tube = host(tab.content.url).let { it == "youtu.be" || it.endsWith("youtube.com") }
-    var all by remember { mutableStateOf<List<Film>?>(null) }; var now by remember { mutableStateOf<Playing?>(null) }
-    LaunchedEffect(Unit) { core.page.awake(); now = core.page.media(); all = core.page.films() }
-    CardTitle(L("동영상"))
-    now?.let { p ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(if (p.playing) Ic.pause else Ic.play, if (p.playing) L("멈춤") else L("재생"), ink.cardText) { scope.launch { core.page.media("toggle"); delay(120); now = core.page.media() } }
-            IconButton(Ic.repeat, L("반복"), if (p.loop) ink.accentOnCard else ink.cardText.copy(alpha = .5f)) { scope.launch { now = core.page.media("loop", !p.loop) } }
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 6.dp), Arrangement.spacedBy(6.dp)) { Chips(RATES.map { it to rate(it) }, p.rate) { r -> scope.launch { now = core.page.media("rate", r) } } }
-        }
-        Gap()
-    }
-    val found = all
-    when {
-        found == null -> Label(L("동영상을 찾고 있어요"), ink.cardFaint, Modifier.padding(22.dp))
-        tube -> Label(L("유튜브 영상은 저장할 수 없어요"), ink.cardFaint, Modifier.padding(horizontal = 22.dp, vertical = 14.dp), size = 14.sp)
-        found.isEmpty() -> Label(L("저장할 수 있는 동영상이 없어요. 한 번 재생한 뒤에 다시 열어 보세요"), ink.cardFaint, Modifier.padding(horizontal = 22.dp, vertical = 14.dp), size = 14.sp, lines = 2)
-        else -> LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 12.dp)) {
-            items(found, key = { it.url }) { f ->
-                val name = java.net.URLDecoder.decode(f.url.substringBefore('?').substringAfterLast('/').ifBlank { L("동영상") }.replace("%(?![0-9a-fA-F]{2})".toRegex(), "%25"), "UTF-8")
-                Item(if (f.stream) tab.content.title.ifBlank { name } else name, listOfNotNull(if (f.stream) L("스트리밍 영상") else if (f.audio) L("소리") else null, f.length.takeIf { it > 0 }?.let(::time), f.size.takeIf { it > 0 && !f.stream }?.let { core.sizes.formatSizeInBytes(it) }).joinToString(" · ").ifEmpty { host(f.url) }, if (f.audio) Ic.sound else Ic.film) {
-                    IconButton(Ic.out, L("다른 앱으로 재생"), ink.cardFaint, size = 19.dp) { activity.elsewhere(f.url, if (f.stream) "application/x-mpegURL" else if (f.audio) "audio/*" else "video/*") }
-                    if (!f.dash) IconButton(Ic.download, L("저장"), ink.cardText, size = 20.dp) {
-                        ui.sheet = null; activity.notices()
-                        if (f.stream) { core.shelf.stream(f.url, tab.content.title, tab.content.url, tab.content.private); ui.browser.notes.tryEmit(Note(L("동영상을 받고 있어요"), { ui.show(Screen.Library(2)) }, L("보기"))) }
-                        else core.menus.injectDownload(id, DownloadState(f.url, contentType = f.type.ifBlank { null }, skipConfirmation = true, private = tab.content.private, referrerUrl = tab.content.url))
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** 전체 화면 동영상의 손놀림. 왼쪽 위아래는 밝기, 오른쪽 위아래는 소리, 옆으로는 앞뒤로 가기예요. */
 @Stable
-class Cinema(val ui: Ui, val activity: MainActivity, private val move: (Float) -> Unit = { ui.core.page.tell("media", "op" to "by", "value" to it) }) {
+class Cinema(val ui: Ui, val activity: android.app.Activity, val fast: ((Boolean) -> Unit)? = null, private val move: (Float) -> Unit = { ui.core.page.tell("media", "op" to "by", "value" to it) }) {
     var word by mutableStateOf<String?>(null)
     var tools by mutableIntStateOf(0)
     var locked by mutableStateOf(false)
@@ -245,11 +213,14 @@ fun Modifier.cinema(c: Cinema, own: Boolean): Modifier = pointerInput(c, own) {
     var last = 0L; var spot = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(false, PointerEventPass.Initial); val from = down.position
-        var kind = if (c.locked) 9 else 0; var at = 0f; var value = 0f; val slop = viewConfiguration.touchSlop * 1.6f
+        val born = System.currentTimeMillis(); var kind = if (c.locked) 9 else 0; var at = 0f; var value = 0f; val slop = viewConfiguration.touchSlop * 1.6f
         if (c.locked) down.consume()
         var end = from; var many = false
         while (true) {
-            val e = awaitPointerEvent(PointerEventPass.Initial); if (e.changes.size > 1) many = true
+            // 꾹 누르고 있는 동안은 두 배로 빨라요.
+            val e = if (c.fast == null || kind != 0 || many) awaitPointerEvent(PointerEventPass.Initial)
+                else withTimeoutOrNull((480 - (System.currentTimeMillis() - born)).coerceAtLeast(1)) { awaitPointerEvent(PointerEventPass.Initial) } ?: run { kind = 4; c.fast.invoke(true); c.word = L("{0}로 보는 중", rate(2f)); null } ?: continue
+            if (e.changes.size > 1) many = true
             val p = e.changes.firstOrNull { it.id == down.id } ?: break; end = p.position
             if (c.locked) { p.consume(); if (!p.pressed) { c.tools++; break }; continue }
             val d = p.position - from
@@ -271,6 +242,7 @@ fun Modifier.cinema(c: Cinema, own: Boolean): Modifier = pointerInput(c, own) {
             if (!p.pressed) break
         }
         if (kind == 3 && abs(value) >= 1) c.by(value)
+        if (kind == 4) c.fast?.invoke(false)
         if (kind > 0) c.word = null
         if (kind == 0 && !many) {
             val now = System.currentTimeMillis(); val third = size.width / 3f
@@ -298,6 +270,55 @@ fun BoxScope.CinemaTools(c: Cinema) {
     }
 }
 
+// ---- 플렉스 모드 ----
+
+/** 폰을 가로로 반쯤 접어 세우고 영상을 보는 중이면, 접힌 곳. 위에는 페이지, 아래에는 조작판이 나와요. */
+@Composable
+fun flexed(): android.graphics.Rect? {
+    val ui = LocalUi.current; val id = currentId(); val hinge = ui.hinge
+    val film = watch(id) { s -> s.tab(id)?.let { t -> t.content.fullScreen || t.mediaSessionState?.playbackState.let { it == MediaSession.PlaybackState.PLAYING || it == MediaSession.PlaybackState.PAUSED } } == true }
+    val typing by remember { derivedStateOf { ui.board.page > 0 } }
+    return hinge?.takeIf { film && !ui.flat && !typing }
+}
+
+@Composable
+fun FlexPanel(modifier: Modifier) {
+    val ui = LocalUi.current; val page = ui.core.page; val id = currentId(); val scope = rememberCoroutineScope(); val activity = LocalStage.current
+    var now by remember(id) { mutableStateOf<Playing?>(null) }; var pull by remember(id) { mutableStateOf<Float?>(null) }
+    LaunchedEffect(id) { while (true) { page.media(player = ui.player != null)?.let { now = it }; delay(500) } }
+    fun ask(op: String, value: Any? = null) { scope.launch { now = page.media(op, value, ui.player != null) ?: now } }
+    val title = watch(id) { it.tab(id)?.content?.title }.orEmpty(); val white = Color.White; val soft = white.copy(alpha = .56f); val sound = remember { activity.getSystemService(AudioManager::class.java) }
+    val most = remember { sound.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }; var loud by remember { mutableFloatStateOf(sound.getStreamVolume(AudioManager.STREAM_MUSIC) / most.toFloat()) }
+    val p = now; val long = p?.length?.takeIf { it.isFinite() && it > 0 } ?: 0.0
+    CompositionLocalProvider(LocalInk provides Ink(true, white, white)) {
+        Box(modifier.background(Color(0xFF0E0E10)).pointerInput(Unit) { detectTapGestures { } }, Alignment.Center) {
+            IconButton(Ic.close, L("조작판 닫기"), soft, Modifier.align(Alignment.TopEnd).padding(6.dp), size = 20.dp) { ui.flat = true }
+            Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Label(title, white, Modifier.padding(horizontal = 30.dp), size = 15.sp, weight = FontWeight.Medium)
+                Spacer(Modifier.height(18.dp))
+                if (long > 0 || p == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val at = pull?.let { it * long } ?: p?.at ?: 0.0
+                    Label(if (p == null) "" else time(at), soft, Modifier.width(58.dp), size = 13.sp)
+                    Slider((if (long > 0) at / long else 0.0).toFloat().coerceIn(0f, 1f), { pull = it }, Modifier.weight(1f)) { pull?.let { ask("to", it * long) }; pull = null }
+                    Label(if (p == null) "" else time(long), soft, Modifier.width(58.dp), size = 13.sp, align = androidx.compose.ui.text.style.TextAlign.End)
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
+                    Label("−10", white, Modifier.tap(white, CircleShape, label = L("10초 뒤로")) { ask("by", -10) }.padding(horizontal = 20.dp, vertical = 16.dp), size = 18.sp, weight = FontWeight.Medium)
+                    Box(Modifier.padding(horizontal = 22.dp).size(72.dp).clip(CircleShape).background(white).tap(Color.Black, CircleShape, label = if (p?.playing == true) L("멈추기") else L("재생")) { ask("toggle") }, Alignment.Center) { Icon(if (p?.playing == true) Ic.pause else Ic.play, Color.Black, 30.dp) }
+                    Label("+10", white, Modifier.tap(white, CircleShape, label = L("10초 앞으로")) { ask("by", 10) }.padding(horizontal = 20.dp, vertical = 16.dp), size = 18.sp, weight = FontWeight.Medium)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Label(rate(p?.rate ?: 1f), white, Modifier.tap(white, CircleShape, label = L("빠르기")) { ask("rate", RATES[(RATES.indexOf(p?.rate ?: 1f) + 1).coerceAtLeast(0) % RATES.size]) }.padding(horizontal = 12.dp, vertical = 12.dp), size = 14.sp, weight = FontWeight.Medium)
+                    IconButton(Ic.repeat, L("반복"), if (p?.loop == true) Color(0xFFFFC38F) else white, size = 20.dp) { ask("loop", p?.loop != true) }
+                    Spacer(Modifier.width(10.dp)); Icon(Ic.sound, soft, 18.dp, L("소리 크기")); Spacer(Modifier.width(10.dp))
+                    Slider(loud, { v -> loud = v; sound.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(v * most), 0) }, Modifier.weight(1f))
+                    if (ui.full) IconButton(Ic.down, if (ui.player != null) L("플레이어 끝내기") else L("전체 화면 끝내기"), white, size = 20.dp) { activity.leaveFullscreen() }
+                }
+            }
+        }
+    }
+}
+
 // ---- 이미지 모아 보기 ----
 
 private val shots = object : android.util.LruCache<String, ImageBitmap>(48 * 1024) { override fun sizeOf(k: String, v: ImageBitmap) = v.width * v.height * 4 / 1024 }
@@ -309,6 +330,8 @@ private fun shot(url: String, page: String?, private: Boolean, side: Int): State
         if (value == null) value = withContext(Dispatchers.IO) { runCatching { val (b, _) = core.shelf.bytes(url, page, private); sized(b, side)?.asImageBitmap() }.getOrNull() }?.also { shots.put(key, it) }
     }
 }
+/** 앱이 뒤로 가면 화면에 그리려고 들고 있던 그림을 내려놔요. */
+fun forget() { shots.evictAll(); art.evictAll(); unshot() }
 private fun sized(b: ByteArray, side: Int): Bitmap? {
     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
     var n = 1; while (maxOf(o.outWidth, o.outHeight) / n > side * 1.6) n *= 2
@@ -428,16 +451,67 @@ fun ColumnScope.FilterCard() {
     Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.End) { Button(L("필터 끄기"), strong = false) { b.set { it.copy(mine = it.mine.copy(filter = 0, warm = false)) }; ui.sheet = null } }
 }
 
+/** 지금 보는 웹사이트와, 비밀 탭인지. 설정 화면에서 열었으면 null이에요. */
+@Composable
+private fun here(): Pair<String, Boolean>? {
+    val ui = LocalUi.current; val id = currentId(); val c = watch(id) { it.tab(id)?.content?.let { c -> c.url to c.private } } ?: return null
+    return c.takeIf { ui.screens.isEmpty() && it.first.startsWith("http") }?.let { com.timmnery.enso.host(it.first) to it.second }
+}
+
+/** 크기 하나. 끄는 동안에는 숫자만 바뀌고, 손을 떼면 페이지에 적용해요. */
+@Composable
+private fun Dial(name: String, now: Int, low: Int, high: Int, more: @Composable RowScope.() -> Unit = {}, set: (Int) -> Unit) {
+    val ink = LocalInk.current; var at by remember(now) { mutableIntStateOf(now) }
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 10.dp).heightIn(min = 36.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Label(name, ink.cardText, Modifier.weight(1f)); more(); Label("$at%", ink.cardText, weight = FontWeight.Medium) }
+    Slider((at - low) / (high - low).toFloat(), { v -> at = low + (v * (high - low) / 5).roundToInt() * 5 }, Modifier.fillMaxWidth().padding(horizontal = 22.dp)) { if (at != now) set(at) }
+}
+
+/** 크기와 글꼴: 페이지 전체의 크기, 글자만의 크기, 글꼴을 따로 바꿔요. */
 @Composable
 fun ColumnScope.SizeCard() {
-    val ui = LocalUi.current; val b = ui.browser; val ink = paper; val local by b.local.collectAsState(); val n = local.mine.text.let { if (it == 0) 100 else it }
-    fun set(v: Int) = b.set { it.copy(mine = it.mine.copy(text = v)) }
-    CardTitle(L("웹페이지 글자 크기"))
-    Box(Modifier.fillMaxWidth().height(92.dp).padding(horizontal = 18.dp).background(ink.cardSoft, RoundedCornerShape(16.dp)), Alignment.Center) { Label(L("가나다라 Abc 123"), ink.cardText, size = (16f * n / 100).sp) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(L("가"), ink.cardFaint, size = 13.sp); Slider((n - 80) / 120f, { v -> set(80 + (v * 24).toInt() * 5) }, Modifier.weight(1f).padding(horizontal = 14.dp)); Label(L("가"), ink.cardFaint, size = 22.sp)
+    val ui = LocalUi.current; val b = ui.browser; val ink = LocalInk.current; val local by b.local.collectAsState(); val m = local.mine; val boosts = ui.core.boosts
+    val at = here(); val site = at?.first; var turn by remember { mutableIntStateOf(0) }; var only by remember(site) { mutableStateOf(site != null && boosts.zoomed(site, at.second)) }
+    val text = if (m.text == 0) 100 else m.text
+    fun set(change: (Mine) -> Mine) = b.set { it.copy(mine = change(it.mine)) }
+    CardTitle(L("크기와 글꼴"))
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        if (at == null) Box(Modifier.fillMaxWidth().height(84.dp).padding(horizontal = 22.dp).background(ink.cardSoft, RoundedCornerShape(16.dp)), Alignment.Center) { Label(L("가나다라 Abc 123"), ink.cardText, size = (16f * text / 100 * m.page / 100).sp) }
+        key(turn) { Dial(L("페이지 크기"), if (only && site != null) boosts.zoom(site, at.second) else m.page, 50, 200) { v -> if (only && site != null) { boosts.zoom(site, v, at.second); turn++ } else set { it.copy(page = v) } } }
+        if (site != null) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) { Chips(listOf(false to L("모든 사이트"), true to L("{0}만", site)), only) { yes -> only = yes; if (!yes) boosts.zoom(site, null, at.second) } }
+        Dial(L("글자 크기"), text, 80, 200, { if (m.text == 0) Label(L("폰 설정"), ink.cardFaint, size = 13.sp) }) { v -> set { it.copy(text = v) } }
+        Label(L("글꼴"), ink.cardText, Modifier.padding(start = 22.dp, top = 14.dp, bottom = 10.dp))
+        Fonts(m.face)
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 18.dp), Arrangement.spacedBy(10.dp)) {
+            Button(L("처음대로"), Modifier.weight(1f), strong = false) { only = false; site?.let { boosts.zoom(it, null, at.second) }; set { it.copy(page = 100, text = 100, face = "") } }
+            Button(L("완료"), Modifier.weight(1f)) { ui.sheet = null }
+        }
     }
-    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Label(if (local.mine.text == 0) L("폰 설정 따르기") else "$n%", ink.cardText, weight = FontWeight.Medium); Button(L("폰 설정 따르기"), strong = false) { set(0) } }
+}
+
+/** 웹페이지에 쓸 글꼴 고르기. 가지고 있는 글꼴 파일을 넣을 수 있어요. */
+@Composable
+private fun Fonts(now: String) {
+    val ui = LocalUi.current; val b = ui.browser; val faces = ui.core.faces; val scope = rememberCoroutineScope(); var all by remember { mutableStateOf(faces.all()) }
+    fun use(name: String) { b.set { it.copy(mine = it.mine.copy(face = name)) }; if (faces.late(name)) b.note(L("엔소를 껐다 켜면 글꼴이 바뀌어요")) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { u -> if (u != null) scope.launch { val n = faces.add(u); all = faces.all(); if (n == null) b.note(L("TTF나 OTF 글꼴 파일을 골라 주세요")) else use(n) } }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Chips(listOf("" to L("사이트 글꼴"), "@sans" to L("고딕")) + (if (faces.serif != null) listOf("@serif" to L("명조")) else emptyList()) + all.map { it to it }, now, ::use)
+        IconButton(Ic.plus, L("글꼴 파일 넣기"), LocalInk.current.cardText, box = 36.dp, size = 20.dp) { pick.call(arrayOf("*/*"), b) }
+        if (now in all) IconButton(Ic.trash, L("‘{0}’ 지우기", now), LocalInk.current.cardFaint, box = 36.dp, size = 18.dp) { faces.drop(now); all = faces.all(); use("") }
+    }
+}
+
+/** 어두운 페이지: 모든 사이트에 한 번에, 또는 지금 사이트만. */
+@Composable
+fun ColumnScope.NightCard() {
+    val ui = LocalUi.current; val b = ui.browser; val core = ui.core; val local by b.local.collectAsState(); val n = local.night; val at = here(); val site = at?.first
+    val all by core.dusk.collectAsState(); var turn by remember { mutableIntStateOf(0) }
+    CardTitle(L("어두운 페이지"), L("사진과 영상은 그대로 두고 배경과 글자만 어둡게 바꿔요. 이미 어두운 사이트는 건드리지 않아요."))
+    Item(L("모든 사이트")) { Switch(n.on) { on -> b.set { it.copy(night = it.night.copy(on = on)) } } }
+    // 꺼져 있을 때도 자리는 그대로 둬요. 카드의 높이가 바뀌면 누르던 스위치가 손가락 밑에서 움직여요.
+    Box(Modifier.alpha(if (n.on) 1f else .35f)) { Item(L("밝은 화면일 때는 쉬기"), L("폰이나 엔소가 어두운 화면일 때만 페이지도 어두워져요")) { Switch(n.rest) { on -> if (n.on) b.set { it.copy(night = it.night.copy(rest = on)) } } } }
+    if (site != null) key(turn, all) { Item(L("이 사이트"), site) { Switch(core.boosts.dark(site, all)) { on -> core.boosts.dark(site, on, at.second); turn++ } } }
+    Row(Modifier.fillMaxWidth().padding(18.dp), Arrangement.End) { Button(L("완료")) { ui.sheet = null } }
 }
 
 // ---- 확장 프로그램 ----

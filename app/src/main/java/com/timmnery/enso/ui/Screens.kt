@@ -58,11 +58,33 @@ import mozilla.components.service.fxa.sync.SyncStatusObserver
 
 @Composable
 fun Screens(skin: Skin, wide: Boolean) {
-    val ui = LocalUi.current; val now = ui.screens.lastOrNull(); var last by remember { mutableStateOf<Screen?>(null) }
-    if (now != null) last = now
+    val ui = LocalUi.current; val now = ui.screens.lastOrNull(); var stack by remember { mutableStateOf<List<Screen>>(emptyList()) }
+    // 닫히는 동안에도 내용이 남아 있어야 자연스러워서 마지막 것을 기억해요.
+    val open = ui.screens.toList(); if (open.isNotEmpty()) stack = open
+    val at = stack.indexOf(Screen.Settings); val two = wide && at >= 0 && stack.last().beside
     AnimatedVisibility(now != null, enter = fadeIn(tween(150)) + slideInVertically(tween(220)) { it / 14 }, exit = fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 14 }) {
         Box(Modifier.fillMaxSize().pulled(now != null && ui.sheet == null, round = 28.dp).background(LocalInk.current.card).pointerInput(Unit) { detectTapGestures { } }) {
-            when (val s = last) {
+            // 넓은 화면에서는 젠의 설정 창처럼 왼쪽에 갈래, 오른쪽에 내용을 보여 줘요.
+            if (two) {
+                val pane = stack.last().takeIf { it != Screen.Settings } ?: Screen.Usual
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.width(268.dp).fillMaxHeight()) { SettingsScreen(stack.getOrNull(at + 1) ?: Screen.Usual) }
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(LocalInk.current.cardText.copy(alpha = .08f)))
+                    Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalFirst provides (stack.size <= at + 2)) { key(pane) { One(pane, skin) } } }
+                }
+            } else stack.lastOrNull()?.let { One(it, skin) }
+        }
+    }
+}
+
+/** 설정 창의 오른쪽에 펼칠 수 있는 화면인지. */
+val Screen.beside get() = this !is Screen.Library && this !is Screen.Paper && this !is Screen.Images && this != Screen.Scan && this != Screen.Welcome
+/** 넓은 화면의 오른쪽에 펼친 첫 화면이면 true. 돌아갈 곳이 없어서 뒤로 버튼을 두지 않아요. */
+private val LocalFirst = compositionLocalOf { false }
+
+@Composable
+private fun One(screen: Screen, skin: Skin) {
+            when (val s = screen) {
                 is Screen.Library -> LibraryScreen(s.section)
                 Screen.Settings -> SettingsScreen()
                 Screen.Connect -> ConnectScreen()
@@ -77,7 +99,16 @@ fun Screens(skin: Skin, wide: Boolean) {
                 is Screen.Place -> PlaceScreen(s.id)
                 Screen.Mine -> MineScreen()
                 Screen.Dock -> DockScreen()
-                Screen.Web -> WebScreen()
+                Screen.Tabs -> TabsScreen()
+                Screen.Boxes -> BoxesScreen()
+                Screen.Links -> LinksScreen()
+                Screen.Speech -> SpeechScreen()
+                Screen.Locales -> LocalesScreen()
+                Screen.Ties -> TiesScreen()
+                Screen.More -> MoreScreen()
+                Screen.Rights -> RightsScreen()
+                Screen.About -> AboutScreen()
+                Screen.Calls -> CallsScreen()
                 Screen.Ads -> AdsScreen()
                 Screen.Search -> SearchScreen()
                 Screen.Fill -> FillScreen()
@@ -86,6 +117,7 @@ fun Screens(skin: Skin, wide: Boolean) {
                 Screen.Ease -> EaseScreen()
                 Screen.Keys -> KeysScreen()
                 Screen.Notices -> NoticesScreen()
+                Screen.Apps -> AppsScreen()
                 Screen.Tongues -> TonguesScreen()
                 is Screen.Paper -> PaperScreen(s)
                 Screen.Bar -> BarScreen()
@@ -93,10 +125,7 @@ fun Screens(skin: Skin, wide: Boolean) {
                 Screen.Scan -> ScanScreen()
                 is Screen.Images -> ImagesScreen(s.all)
                 Screen.Welcome -> WelcomeScreen(skin)
-                null -> Unit
             }
-        }
-    }
 }
 
 /** 화면 하나의 틀. 넓은 화면에서도 글이 너무 길어지지 않게 가운데에 모아요. */
@@ -106,7 +135,7 @@ fun Frame(title: String, trailing: @Composable RowScope.() -> Unit = {}, content
     Box(Modifier.fillMaxSize().windowInsetsPadding(clear()), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(Ic.back, L("뒤로"), ink.cardText) { ui.screens.removeLastOrNull() }
+                if (LocalFirst.current) Spacer(Modifier.width(14.dp)) else IconButton(Ic.back, L("뒤로"), ink.cardText) { if (title == L("설정")) while (ui.screens.removeLastOrNull().let { it != null && it != Screen.Settings }) Unit else ui.leaf() }
                 Label(title, ink.cardText, Modifier.weight(1f).padding(start = 4.dp), size = 19.sp, weight = FontWeight.SemiBold)
                 trailing()
             }
@@ -122,7 +151,7 @@ fun Item(title: String, sub: String? = null, glyph: Glyph? = null, lead: (@Compo
     val ink = LocalInk.current; val line = remember { Pressed() }; val go = onClick ?: if (line.on) ({ line.go() }) else null
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).then(if (go != null) Modifier.tap(ink.cardText, RoundedCornerShape(14.dp), onClick = go) else Modifier).heightIn(min = 58.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (lead != null) { lead(); Spacer(Modifier.width(16.dp)) } else if (glyph != null) { Icon(glyph, ink.cardText.copy(alpha = .8f), 21.dp); Spacer(Modifier.width(16.dp)) }
-        Column(Modifier.weight(1f)) { Label(title, ink.cardText, size = 15.sp, lines = 2); if (sub != null) Label(sub, ink.cardFaint, size = 13.sp, lines = 3) }
+        Column(Modifier.weight(1f).padding(end = 10.dp)) { Label(title, ink.cardText, size = 15.sp, lines = 2); if (sub != null) Label(sub, ink.cardFaint, size = 13.sp, lines = 3) }
         CompositionLocalProvider(LocalPressed provides line, trailing)
     }
 }

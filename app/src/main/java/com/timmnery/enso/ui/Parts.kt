@@ -61,8 +61,9 @@ fun Modifier.tap(color: Color, shape: Shape = RoundedCornerShape(10.dp), enabled
     clip(shape).clickable(remember { MutableInteractionSource() }, ripple(color = color), enabled, label, Role.Button, onClick)
 
 @Composable
-fun IconButton(glyph: Glyph, label: String, tint: Color, modifier: Modifier = Modifier, box: Dp = 44.dp, size: Dp = 22.dp, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(modifier.size(box).tap(tint, CircleShape, enabled, label, onClick), Alignment.Center) { Icon(glyph, if (enabled) tint else tint.copy(alpha = tint.alpha * .3f), size, label) }
+fun IconButton(glyph: Glyph, label: String, tint: Color, modifier: Modifier = Modifier, box: Dp = 44.dp, size: Dp = 22.dp, enabled: Boolean = true, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    val press = if (onLong == null) Modifier.tap(tint, CircleShape, enabled, label, onClick) else Modifier.clip(CircleShape).combinedClickable(remember { MutableInteractionSource() }, ripple(color = tint), enabled, label, onLongClick = onLong, onClick = onClick)
+    Box(modifier.size(box).then(press), Alignment.Center) { Icon(glyph, if (enabled) tint else tint.copy(alpha = tint.alpha * .3f), size, label) }
 }
 
 // ---- 사이트 아이콘 ----
@@ -106,6 +107,8 @@ fun SpaceIcon(icon: String?, tint: Color, size: Dp, fallback: Glyph? = null, nam
     val context = LocalContext.current
     val glyph = icon?.let(ZenIcons::name)?.let { ZenIcons.load(context)[it] }
     when {
+        // 모바일 스페이스의 기본 아이콘은 다른 아이콘과 어울리게 선으로 그려요.
+        icon == com.timmnery.enso.core.Library.MOBILE_ICON -> Icon(Ic.phone, tint, size)
         glyph != null -> ZenIcon(glyph, tint, size * .92f)
         !icon.isNullOrBlank() && !icon.startsWith("chrome:") && !icon.startsWith("data:") && icon.length <= 14 -> Label(icon, tint, size = (size.value * .82f).sp)
         fallback != null -> Icon(fallback, tint, size)

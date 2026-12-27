@@ -7,7 +7,7 @@ import kotlinx.serialization.json.*
  *
  * @property library 이 기기의 사이드바.
  * @property base 서버에 있다고 마지막으로 확인한 기록들. 무엇이 바뀌었는지는 항상 이것과 비교해서 알아내요.
- * @property starter 처음 켤 때 만든 빈 스페이스. 손대지 않았으면 첫 동기화 때 PC의 스페이스로 바꿔요.
+ * @property joining 연결한 뒤 아직 PC 젠의 목록을 받지 못했으면 true. 처음에는 젠이 기준이라, 받을 때까지 폰의 것은 올리지 않아요.
  * @property normalTabs 고정하지 않은 탭도 맞출지. null이면 다른 기기가 맞추고 있을 때만 켜져요.
  */
 data class SyncState(
@@ -17,7 +17,7 @@ data class SyncState(
     val syncId: String? = null,
     val lastModified: String? = null,
     val keysModified: String? = null,
-    val starter: String? = null,
+    val joining: Boolean = true,
     val normalTabs: Boolean? = null,
     val sawNormalTabs: Boolean = false,
     val lastSynced: Long = 0,
@@ -26,6 +26,9 @@ data class SyncState(
 
     /** 서버에 관한 것만 잊어요. 이 기기의 데이터는 그대로예요. */
     fun forgetServer() = copy(base = emptyMap(), lastModified = null, keysModified = null)
+
+    /** 연결을 끊거나 다른 계정으로 바꿨을 때. 다시 연결하면 그 계정의 젠이 기준이 돼요. */
+    fun leave() = forgetServer().copy(account = null, syncId = null, joining = true, normalTabs = null, sawNormalTabs = false)
 
     /** 서버에 올릴 모양. 맞추지 않는 일반 탭은 빼요. */
     fun projection(): Map<String, Rec> {
@@ -44,6 +47,7 @@ data class SyncState(
     }
 
     fun changes(): Changes {
+        if (joining) return Changes(emptyList(), emptySet())
         val now = projection()
         return Changes(
             puts = now.values.filter { it.kind in Kind.known && !same(it, base[it.id]) },
@@ -65,7 +69,7 @@ data class SyncState(
     /** 서버에서 온 기록을 받아들여요. 값이 null이면 지워진 기록이에요. */
     fun receive(incoming: Map<String, Rec?>): SyncState {
         if (incoming.isEmpty()) return this
-        val first = base.isEmpty()
+        if (joining) return if (incoming.values.none { it?.kind == Kind.SPACE }) this else join(incoming.values.filterNotNull())
         val sees = sawNormalTabs || incoming.values.any { it?.normal == true }
         var lib = library
         val newBase = base.toMutableMap()
@@ -86,13 +90,42 @@ data class SyncState(
         lib = lib.copy(tombs = lib.tombs - gone)
         for (id in gone) if (lib[id]?.kind != Kind.SPACE) lib = lib.copy(recs = lib.recs - id)
         for (id in gone) if (lib[id]?.kind == Kind.SPACE) lib = lib.lostSpace(id)
-        if (first) lib = lib.withoutStarter(starter, incoming)
-        return copy(library = lib, base = newBase, sawNormalTabs = sees, starter = if (first) null else starter)
+        return copy(library = lib, base = newBase, sawNormalTabs = sees)
+    }
+
+    /**
+     * 처음 연결할 때: 젠의 스페이스, 에센셜, 고정 탭, 폴더를 그대로 가져와요. 폰에만 있던 것은 잃어버리지 않게
+     * 모바일 스페이스로 모아요. PC 젠에는 모바일 스페이스가 더해질 뿐, 원래 있던 것은 바뀌지 않아요.
+     */
+    private fun join(theirs: List<Rec>): SyncState {
+        val sees = sawNormalTabs || theirs.any { it.normal }
+        val got = theirs.filter { it.kind in Kind.known && (!it.normal || (normalTabs ?: sees)) }.associateBy { it.id }
+        var lib = Library(got)
+        val containers = lib.containers.map { it.id }.toSet()
+        fun Rec.clean() = with("containerGuid" to str("containerGuid")?.takeIf { it in containers }.json())
+        for (s in library.spaces) if (s.mobile && lib[s.id] == null) lib = lib.addSpace(s.str("name").orEmpty(), s.str("icon"), s.data["theme"] ?: JsonNull, id = s.id)
+        val home = lib.spaces.firstOrNull { it.mobile }?.id ?: lib.spaces.first().id
+        /** 모바일 스페이스에는 폴더와 고정까지 있던 모양대로, PC의 스페이스에는 고정하지 않은 탭으로 놓아요. */
+        fun keep(node: Node, space: String, folder: String?) {
+            val pin = Library.isMobile(space)
+            when (node) {
+                is Node.Tab -> if (node.id !in got) lib = lib.put(node.rec.clean()).move(node.id, Place(space, folder.takeIf { pin }), pinned = pin && !node.rec.normal)
+                is Node.Split -> if (pin && node.id !in got && node.tabs.none { it.id in got }) lib = node.tabs.fold(lib) { l, t -> l.put(t.clean()) }.put(node.rec).move(node.id, Place(space, folder), pinned = !node.rec.normal)
+                    else node.tabs.forEach { keep(Node.Tab(it), space, folder) }
+                is Node.Folder -> {
+                    if (pin && node.id !in got) lib = lib.put(node.rec.with("children" to JsonArray(emptyList()))).move(node.id, Place(space, folder))
+                    node.children.forEach { keep(it, lib.spaceOf(node.id) ?: space, node.id.takeIf { id -> lib[id] != null }) }
+                }
+            }
+        }
+        for (rec in library.tabs) if (rec.essential) keep(Node.Tab(rec), home, null)
+        for (s in library.spaces) for (node in library.pinned(s.id) + library.open(s.id)) keep(node, s.id.takeIf { lib[it]?.kind == Kind.SPACE } ?: home, null)
+        return copy(library = lib, base = got, sawNormalTabs = sees, joining = false)
     }
 
     /** 다른 기기에서 지운 스페이스. 남아 있는 탭은 다른 스페이스로 옮기고, 마지막 하나면 지우지 않아요. */
     private fun Library.lostSpace(id: String): Library {
-        val next = spaces.firstOrNull { it.id != id }?.id ?: return this
+        val next = spaces.filter { it.id != id }.let { all -> all.firstOrNull { it.mobile == Library.isMobile(id) } ?: all.firstOrNull() }?.id ?: return this
         var out = this
         for (node in pinned(id) + open(id)) out = out.move(node.id, Place(next), pinned = node is Node.Folder || !(node.normal))
         return out.copy(recs = out.recs - id)
@@ -104,18 +137,10 @@ data class SyncState(
         is Node.Folder -> false
     }
 
-    private fun Library.withoutStarter(id: String?, incoming: Map<String, Rec?>): Library {
-        if (id == null || this[id] == null || id in incoming || pinned(id).isNotEmpty()) return this
-        if (incoming.values.none { it?.kind == Kind.SPACE }) return this
-        val out = lostSpace(id)
-        val order = out.layout.list("spaces")
-        return if (id in order) out.copy(recs = out.recs + (LAYOUT_ID to out.layout.with("spaces" to (order - id).json()))) else out
-    }
-
     fun toJson(): JsonObject = buildJsonObject {
         put("version", 1)
         put("account", account); put("syncId", syncId); put("lastModified", lastModified); put("keysModified", keysModified)
-        put("starter", starter); put("normalTabs", normalTabs); put("sawNormalTabs", sawNormalTabs); put("lastSynced", lastSynced)
+        put("joining", joining); put("normalTabs", normalTabs); put("sawNormalTabs", sawNormalTabs); put("lastSynced", lastSynced)
         put("records", library.recs.values.toJson())
         put("tombs", library.tombs.json())
         put("base", base.values.toJson())
@@ -132,14 +157,11 @@ data class SyncState(
             library = Library((o["records"] as? JsonArray).recs(), o.strings("tombs").toSet()),
             base = (o["base"] as? JsonArray).recs(),
             account = o.str("account"), syncId = o.str("syncId"), lastModified = o.str("lastModified"), keysModified = o.str("keysModified"),
-            starter = o.str("starter"), normalTabs = (o["normalTabs"] as? JsonPrimitive)?.booleanOrNull,
+            joining = (o["joining"] as? JsonPrimitive)?.booleanOrNull ?: (o.str("account") == null), normalTabs = (o["normalTabs"] as? JsonPrimitive)?.booleanOrNull,
             sawNormalTabs = o.bool("sawNormalTabs"), lastSynced = (o["lastSynced"] as? JsonPrimitive)?.longOrNull ?: 0,
         )
 
-        /** 처음 켰을 때의 상태. */
-        fun fresh(name: String): SyncState {
-            val id = Library.newSpaceId()
-            return SyncState(library = Library().addSpace(name, id = id), starter = id)
-        }
+        /** 처음 켰을 때의 상태. 모바일 스페이스 하나로 시작하고, 연결하면 PC 젠의 스페이스가 더해져요. */
+        fun fresh(name: String) = SyncState(library = Library().addSpace(name, Library.MOBILE_ICON, id = Library.MOBILE))
     }
 }

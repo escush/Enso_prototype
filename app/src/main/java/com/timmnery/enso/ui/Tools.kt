@@ -1,5 +1,6 @@
 package com.timmnery.enso.ui
 
+import com.timmnery.enso.get
 import com.timmnery.enso.L
 import com.timmnery.enso.Lang
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.timmnery.enso.Block
@@ -28,6 +30,7 @@ import com.timmnery.enso.Local
 import com.timmnery.enso.MainActivity
 import com.timmnery.enso.Note
 import com.timmnery.enso.host
+import com.timmnery.enso.short
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.TabSessionState
@@ -41,13 +44,19 @@ import mozilla.components.browser.state.state.TabSessionState
 class Tool(val id: String, val name: String, val glyph: Glyph, val page: Boolean = true, val on: (Ui, Local, TabSessionState?) -> Boolean = { _, _, _ -> false }, val run: (Ui, String, MainActivity) -> Unit)
 
 private fun Ui.site(id: String) = browser.live(id)?.content?.url?.takeIf { it.startsWith("http") }?.let(::host)
-private fun Ui.work(run: suspend () -> Unit) { core.scope.launch { run() } }
+/** 펼친 화면에서는 사이드바를 접거나 펴고, 접은 화면에서는 탭 목록을 여닫아요. */
+fun Ui.side() { if (wide) { if (tuck != null) firm = tuck else fold(); drawer = false } else drawer = !drawer }
+/** 사이드바를 접거나 펴요. 시작 페이지를 보던 중이면 접어도 탭 목록으로 바뀌지 않고 그대로 있어요. */
+fun Ui.fold() { if (docked && browser.home.value && !browser.secret.value && browser.local.value.mine.tab == "page") browser.fresh.value = true; browser.set { it.copy(compact = !it.compact) } }
+fun Ui.work(run: suspend () -> Unit) { core.scope.launch { run() } }
 /** 링크를 ‘Link Library’에 넣어요. */
 fun Ui.scrap(url: String, title: String) = work { val new = core.scraps.keep(url, title); browser.notes.tryEmit(Note(if (new) L("Link Library에 저장했어요") else L("이미 저장한 링크예요"), { show(Screen.Library(LINKS)) }, L("보기"))) }
 
 val TOOLS: List<Tool> = listOf(
     Tool("menu", L("메뉴"), Ic.menu, false) { ui, _, _ -> ui.sheet = Sheet.PageMenu },
     Tool("list", L("탭 목록"), Ic.stack, false) { ui, _, _ -> ui.drawer = !ui.drawer },
+    // 펼친 화면에서 사이드바를 접고 펴요. 접은 화면에는 사이드바가 없어서 메뉴와 하단 바에 보이지 않아요.
+    Tool("sidebar", L("사이드바"), Ic.sidebar, false, on = { ui, l, _ -> ui.wide && !l.compact && ui.tuck == null }) { ui, _, _ -> ui.side() },
     Tool("plus", L("새 탭"), Ic.plus, false) { ui, _, _ -> ui.newTab() },
     Tool("secret", L("비밀 탭"), Ic.mask, false) { ui, _, _ -> ui.newSecret() },
     Tool("back", L("뒤로"), Ic.back) { ui, id, _ -> ui.browser.back(id) },
@@ -65,7 +74,7 @@ val TOOLS: List<Tool> = listOf(
     Tool("bookmarks", L("북마크"), Ic.book, false) { ui, _, _ -> ui.show(Screen.Library(1)) },
     Tool("library", L("방문 기록"), Ic.clock, false) { ui, _, _ -> ui.show(Screen.Library()) },
     Tool("downloads", L("다운로드"), Ic.download, false) { ui, _, _ -> ui.show(Screen.Library(2)) },
-    Tool("translate", L("번역"), Ic.translate, on = { _, _, t -> t?.translationsState?.isTranslated == true }) { ui, _, _ -> ui.sheet = Sheet.Translate },
+    Tool("translate", L("번역"), Ic.translate, on = { _, _, t -> t?.translationsState?.isTranslated == true }) { ui, _, _ -> if (ui.browser.local.value[com.timmnery.enso.Zen.translate]) ui.sheet = Sheet.Translate else ui.browser.notes.tryEmit(Note(L("설정에서 웹페이지 번역이 꺼져 있어요"), { ui.show(Screen.Speech) }, L("설정"))) },
     Tool("find", L("페이지에서 찾기"), Ic.search) { ui, _, _ -> ui.sheet = Sheet.Find },
     Tool("reader", L("읽기 모드"), Ic.text, on = { _, _, t -> t?.readerState?.active == true }) { ui, id, _ ->
         val tab = ui.browser.live(id); val r = ui.reader
@@ -86,8 +95,8 @@ val TOOLS: List<Tool> = listOf(
     Tool("essential", L("에센셜"), Ic.star, on = { ui, _, t -> t != null && ui.browser.lib[t.id]?.essential == true }) { ui, id, _ -> val rec = ui.browser.lib[id]; if (rec == null) ui.browser.note(L("비밀 탭은 넣을 수 없어요")) else if (rec.essential) ui.browser.pin(id) else { ui.browser.essential(id); ui.browser.note(L("에센셜에 추가했어요")) } },
     Tool("boost", L("부스트"), Ic.brush, on = { _, l, t -> l.boosts[host(t?.content?.url.orEmpty())]?.on == true }) { ui, id, _ -> ui.site(id)?.let { ui.sheet = Sheet.Boost(it) } },
     Tool("desktop", L("PC 버전"), Ic.desktop, on = { _, _, t -> t?.content?.desktopMode == true }) { ui, id, _ -> ui.browser.live(id)?.let { ui.core.sessions.requestDesktopSite(!it.content.desktopMode, id) } },
-    Tool("dark", L("어두운 페이지"), Ic.moon, on = { _, l, t -> l.boosts[host(t?.content?.url.orEmpty())]?.let { it.on && it.invert } == true }) { ui, id, _ -> ui.site(id)?.let { site -> ui.core.boosts.edit(site) { it.copy(on = true, invert = !(it.on && it.invert)) } } },
-    Tool("size", L("글자 크기"), Ic.size, false) { ui, _, _ -> ui.sheet = Sheet.Size },
+    Tool("dark", L("어두운 페이지"), Ic.moon, false, on = { ui, _, t -> host(t?.content?.url.orEmpty()).let { if (it.isEmpty()) ui.browser.local.value.night.on else ui.core.boosts.dark(it) } }) { ui, _, _ -> ui.sheet = Sheet.Night },
+    Tool("size", L("크기와 글꼴"), Ic.size, false) { ui, _, _ -> ui.sheet = Sheet.Size },
     Tool("filter", L("화면 필터"), Ic.drop, false, on = { _, l, _ -> l.mine.filter > 0 || l.mine.warm }) { ui, _, _ -> ui.sheet = Sheet.Filter },
     Tool("awake", L("화면 켜 두기"), Ic.sun, false, on = { ui, _, _ -> ui.awake }) { ui, _, a -> a.awake(!ui.awake); ui.browser.note(if (ui.awake) L("화면이 저절로 꺼지지 않아요") else L("원래대로 화면이 꺼져요")) },
     Tool("clean", L("화면 꽉 채우기"), Ic.expand, false, on = { _, l, _ -> l.mine.clean }) { ui, _, _ -> ui.browser.set { it.copy(mine = it.mine.copy(clean = !it.mine.clean)) } },
@@ -144,13 +153,20 @@ private fun lit(tool: Tool, tab: String?): Boolean {
 
 /** 하단 바의 버튼 하나. 길게 누르면 따로 정해 둔 일을 해요. */
 @OptIn(ExperimentalFoundationApi::class)
+/** 이 탭에서 지나온 페이지들. 고르면 그 페이지로 바로 가요. */
+fun Ui.trail(id: String?) {
+    val h = browser.live(id ?: return)?.content?.history ?: return; if (h.items.size < 2) return
+    sheet = Sheet.Pick(L("지나온 페이지"), h.items.withIndex().reversed().take(30).map { (i, p) -> Choice(p.title.ifBlank { p.uri.short() }, on = i == h.currentIndex) { core.sessions.goToHistoryIndex.invoke(i, id) } })
+}
+
 @Composable
-fun ToolButton(id: String, tab: String?) {
-    val ui = LocalUi.current; val ink = LocalInk.current; val activity = LocalActivity.current; val tool = BY_ID[id] ?: return
+fun ToolButton(id: String, tab: String?, box: Dp = 44.dp, size: Dp = 22.dp) {
+    val ui = LocalUi.current; val ink = LocalInk.current; val activity = LocalActivity.current; val tool = BY_ID[id] ?: return; if (id == "sidebar" && !ui.wide) return
     val held = LocalMine.current.holds[id]?.let(BY_ID::get); val ok = usable(tool, tab); val on = lit(tool, tab)
     fun go(t: Tool) { if (t.page && tab == null) return; t.run(ui, tab.orEmpty(), activity) }
-    Box(Modifier.size(44.dp).clip(CircleShape).combinedClickable(remember { MutableInteractionSource() }, ripple(color = ink.text), enabled = ok || held != null, onClickLabel = tool.name, onLongClick = held?.let { { go(it) } }) { if (ok) go(tool) }, Alignment.Center) {
-        if (id == "list") SpaceMark(ui.drawer) else Icon(tool.glyph, when { !ok -> ink.text.copy(alpha = .28f); on -> ink.accent; else -> ink.text }, 22.dp, tool.name)
+    if (id == "reload" && watch(tab) { it.tab(tab)?.content?.loading == true }) { IconButton(Ic.close, L("불러오기 멈추기"), ink.text, box = box, size = size) { tab?.let { ui.core.sessions.stopLoading(it) } }; return }
+    Box(Modifier.size(box).clip(CircleShape).combinedClickable(remember { MutableInteractionSource() }, ripple(color = ink.text), enabled = ok || held != null, onClickLabel = tool.name, onLongClick = held?.let { { go(it) } } ?: if (id == "back" || id == "forward") ({ ui.trail(tab) }) else null) { if (ok) go(tool) }, Alignment.Center) {
+        if (id == "list") SpaceMark(ui.drawer) else Icon(tool.glyph, when { !ok -> ink.text.copy(alpha = .28f); on -> ink.accent; else -> ink.text }, size, tool.name)
     }
 }
 
@@ -178,7 +194,7 @@ val TILE = if (Lang.en) 94.dp else 84.dp
 fun ColumnScope.PageMenu() {
     val ui = LocalUi.current; val ink = LocalInk.current; val activity = LocalActivity.current; val id = currentId(); val mine = LocalMine.current
     val across = columns(); val down = ((LocalConfiguration.current.screenHeightDp - 150) / TILE.value).toInt().coerceIn(1, 3)
-    val pages = mine.menu.mapNotNull(BY_ID::get).chunked(across * down); val at = rememberPagerState { pages.size.coerceAtLeast(1) }
+    val pages = mine.menu.filter { ui.wide || it != "sidebar" }.mapNotNull(BY_ID::get).chunked(across * down); val at = rememberPagerState { pages.size.coerceAtLeast(1) }
     val rows = ((pages.maxOfOrNull { it.size } ?: 1) + across - 1) / across
     HorizontalPager(at, Modifier.fillMaxWidth().padding(top = 12.dp).height(TILE * rows)) { p ->
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {

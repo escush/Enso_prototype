@@ -17,4 +17,10 @@ class TextsTest {
         assertNull(Texts.face("글꼴이 아니에요".toByteArray()))
         File("/usr/share/fonts").walkTopDown().firstOrNull { it.name == "DejaVuSans.ttf" }?.let { assertEquals("DejaVu Sans", Texts.face(it.readBytes())) }
     }
+    @Test fun `조사를 이름에 맞춰요`() {
+        fun all(p: String, vararg w: String) = w.map { it + josa(it, p) }
+        assertEquals(listOf("집을", "주소를", "ClearURLs를", "uBlock Origin을", "Dark Reader를", "Unhook을", "GitHub를", "Reddit을", "3을", "2를"), all("을", "집", "주소", "ClearURLs", "uBlock Origin", "Dark Reader", "Unhook", "GitHub", "Reddit", "3", "2"))
+        assertEquals(listOf("모바일로", "집으로", "Home으로", "Work로", "Google로", "읽을거리로"), all("로", "모바일", "집", "Home", "Work", "Google", "읽을거리"))
+        assertEquals(listOf("영어는", "독일은", "日本는", "…은"), all("은", "영어", "독일", "日本", "…"))
+    }
 }

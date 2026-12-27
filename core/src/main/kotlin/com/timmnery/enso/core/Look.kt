@@ -98,6 +98,9 @@ class Look private constructor(private val colors: List<Color>, private val opac
             return Look(list, num("opacity", .5), num("texture", .0).coerceIn(0.0, 1.0), systemDark)
         }
 
+        /** 한 가지 색으로 고르게. [rgb]는 0xRRGGBB예요. */
+        fun flat(rgb: Int, dark: Boolean) = Look(listOf(Color(doubleArrayOf((rgb shr 16 and 255).toDouble(), (rgb shr 8 and 255).toDouble(), (rgb and 255).toDouble()), true, true)), .5, .0, dark)
+
         private fun hex(s: String): DoubleArray? {
             val h = s.removePrefix("#").let { if (it.length == 3) it.map { c -> "$c$c" }.joinToString("") else it }
             return if (h.length >= 6) runCatching { DoubleArray(3) { h.substring(it * 2, it * 2 + 2).toInt(16).toDouble() } }.getOrNull() else null

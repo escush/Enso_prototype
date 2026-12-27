@@ -26,13 +26,20 @@ class Faces(private val core: Core) {
     private fun profile() = File(core.app.filesDir, "mozilla").listFiles()?.firstOrNull { it.isDirectory && it.name.endsWith(".default") }
 
     /** 엔진은 켜질 때 자기 폴더의 글꼴을 읽어요. 그래서 엔진보다 먼저 옮겨 둬요. */
-    fun ready() { runCatching { val to = File(profile() ?: return, "fonts"); if (dir.listFiles().isNullOrEmpty()) return; to.mkdirs(); dir.listFiles()!!.forEach { f -> File(to, f.name).let { if (!it.exists() || it.length() != f.length()) f.copyTo(it, true) } } }.onFailure { Log.w(it) } }
+    fun ready() { runCatching { known = all().toSet()
+        val to = File(profile() ?: return, "fonts"); if (dir.listFiles().isNullOrEmpty()) return; to.mkdirs(); dir.listFiles()!!.forEach { f -> File(to, f.name).let { if (!it.exists() || it.length() != f.length()) f.copyTo(it, true) } } }.onFailure { Log.w(it) } }
+
+    private var known = emptySet<String>()
+    /** 엔진이 켜진 다음에 넣은 글꼴이라서, 엔소를 다시 켜야 보이면 true. */
+    fun late(name: String) = name.isNotEmpty() && !name.startsWith("@") && name !in known
+    /** 폰에 든 명조: 한글과 한자, 나머지. 없는 폰도 있어요. */
+    val serif: Pair<String, String>? by lazy { val has = File("/system/fonts").list().orEmpty(); if (has.any { it.startsWith("NotoSerifCJK") }) "Noto Serif CJK KR" to "Noto Serif" else null }
 
     /** 고른 글꼴을 모든 페이지에 써요. 아이콘 글꼴은 그대로 둬요. */
     @OptIn(ExperimentalAndroidComponentsApi::class)
     fun start() {
         core.scope.launch { core.local.map { it.mine.face }.distinctUntilChanged().collect { name ->
-            for (kind in listOf("sans-serif", "serif")) for (lang in listOf("ko", "x-western", "x-unicode", "ja", "zh-CN")) set("font.name.$kind.$lang", name.ifEmpty { null })
+            for (kind in listOf("sans-serif", "serif")) for (lang in listOf("ko", "x-western", "x-unicode", "ja", "zh-CN")) set("font.name.$kind.$lang", when { name.isEmpty() || name == "@sans" -> null; name == "@serif" -> serif?.let { if (lang.startsWith("x-")) it.second else it.first }; else -> name })
             if (name.isEmpty()) core.engine.clearBrowserUserPref("browser.display.use_document_fonts", {}, {}) else core.engine.setBrowserPref("browser.display.use_document_fonts", 0, Branch.USER, {}, { Log.w(it) })
         } }
     }

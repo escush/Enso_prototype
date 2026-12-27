@@ -1,5 +1,7 @@
 package com.timmnery.enso.ui
 
+import kotlinx.coroutines.launch
+import com.timmnery.enso.get
 import com.timmnery.enso.L
 import android.view.ViewGroup
 import androidx.compose.animation.core.Animatable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -70,7 +73,7 @@ fun Pane(tabId: String, modifier: Modifier = Modifier, bar: Dp = 0.dp, floating:
     val pull = remember { VerticalSwipeRefreshLayout(context).apply { addView(engine.asView(), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) } }
     val fill = remember { Fill(context, core.fills).apply { addView(pull, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) } }
     val height = with(LocalDensity.current) { bar.toPx() }
-    val crashed = watch(tabId) { it.tab(tabId)?.engineState?.crashed == true }
+    val crashed = watch(tabId) { it.page(tabId)?.engineState?.crashed == true }
     Box(modifier.onSizeChanged { if (com.timmnery.enso.BuildConfig.TEST) android.util.Log.i("ensoB", "size $it"); ui.panes[tabId] = it to height.roundToInt() }) {
         AndroidView({ fill }, Modifier.fillMaxSize())
         // 당겨서 새로고침은 설정에서 끌 수 있어요. 따로 두어서, 켜고 꺼도 페이지를 다시 그리지 않아요.
@@ -86,6 +89,9 @@ fun Pane(tabId: String, modifier: Modifier = Modifier, bar: Dp = 0.dp, floating:
             page.start()
             onDispose { page.stop() }
         }
+        // 뒤로 가서 나오는 페이지도 예전 폭일 수 있어서, 이 탭에서는 주소가 바뀔 때도 해요.
+        val stale by core.stale.collectAsState(); val turn = stale[tabId]; val where = if (turn != null) watch(tabId) { it.page(tabId)?.content?.url } else null
+        LaunchedEffect(tabId, turn, where) { if (turn != null) try { pull.setPadding(0, 0, 0, 1); kotlinx.coroutines.delay(1_500) } finally { pull.setPadding(0, 0, 0, 0) } }
         // 카드나 메뉴를 닫은 뒤에도 화살표와 스페이스로 바로 읽을 수 있게, 키보드가 있으면 보는 페이지에 커서를 돌려줘요.
         if (keyboard()) {
             val glance by ui.browser.glance.collectAsState(); val now = currentId(); val ask by ui.browser.ask.collectAsState()
@@ -101,8 +107,10 @@ fun Pane(tabId: String, modifier: Modifier = Modifier, bar: Dp = 0.dp, floating:
             snapshotFlow { if (alone) (ui.board.page - height.roundToInt() - if (floating) nav.getBottom(density) else ui.board.base).coerceAtLeast(0) else 0 }.collect { n -> if (com.timmnery.enso.BuildConfig.TEST) android.util.Log.i("ensoB", "lost $n"); gecko(engine.asView())?.session?.let { Keyboard.lost(it, n) } }
         }
         if (bar > 0.dp) LaunchedEffect(tabId) {
-            ui.hidden = false
+            val was = ui.hidden; ui.hidden = false
             var sum = 0f
+            // 숨어 있던 하단 바를 잠깐만 보여 주기로 했으면 다시 숨겨요.
+            if (was && ui.browser.local.value.let { it[com.timmnery.enso.Zen.flash] && it.mine.hideBar }) launch { kotlinx.coroutines.delay(1_300); if (sum == 0f && ui.board.page == 0) ui.hidden = true }
             engine.verticalScrollDelta.collect { d ->
                 if (d == 0f) return@collect
                 sum = if (sum * d < 0) d else sum + d
@@ -120,7 +128,7 @@ fun Pane(tabId: String, modifier: Modifier = Modifier, bar: Dp = 0.dp, floating:
 
 /** 페이지에서 글을 길게 눌러 골랐을 때 나오는 메뉴에 더하는 것. */
 private class Picked(private val ui: Ui) : mozilla.components.concept.engine.selection.SelectionActionDelegate {
-    private val names = linkedMapOf("enso.search" to L("검색"), "enso.translate" to L("번역"), "enso.memo" to L("메모에 담기"))
+    private val names = linkedMapOf("enso.search" to L("검색"), "enso.translate" to L("번역"), "enso.memo" to L("메모에 담기")).apply { if (ui.solo != null) keys.retainAll(setOf("enso.search")) }
     override fun getAllActions() = names.keys.toTypedArray()
     override fun isActionAvailable(id: String, selectedText: String) = id in names && selectedText.isNotBlank()
     override fun getActionTitle(id: String): CharSequence? = names[id]
@@ -132,6 +140,7 @@ private class Picked(private val ui: Ui) : mozilla.components.concept.engine.sel
     }
     override fun performAction(id: String, selectedText: String): Boolean {
         val b = ui.browser; val text = selectedText.trim()
+        ui.solo?.let { it.browse(b.local.value.search.url.replace("%s", java.net.URLEncoder.encode(text, "UTF-8"))); return true }
         when (id) {
             "enso.search" -> b.open(b.local.value.search.url.replace("%s", java.net.URLEncoder.encode(text, "UTF-8")), parent = b.current?.id)
             "enso.translate" -> ui.sheet = Sheet.Words(text.take(5_000))
@@ -178,13 +187,13 @@ fun Pages(id: String, tabs: List<String>, skin: Skin, full: Size, bar: Dp, top: 
     val ui = LocalUi.current; val lib = library(); val ink = LocalInk.current
     val split = lib.splitWith(id)
     LaunchedEffect(tabs) { if (tabs.size > 1) tabs.forEach(ui.browser::load) }
-    val screen = watch { s -> s.tabs.firstOrNull { it.content.fullScreen }?.id }
+    val site = watch { s -> s.tabs.firstOrNull { it.content.fullScreen }?.id }; val screen = site ?: ui.player?.tab
     val part = split?.id?.let { ui.ratios[it] } ?: Offset(.5f, .5f); val x = part.x; val y = part.y
     val slots = remember { Slots() }.of(tabs)
     val gap = 6.dp; val density = LocalDensity.current
     // 나눠 보기에서는 하단 바가 늘 보이니 그만큼 비워 둬요.
     LaunchedEffect(tabs.size) { if (tabs.size > 1) ui.hidden = false }
-    val activity = LocalActivity.current; val film = if (screen != null) remember(screen) { Cinema(ui, activity) } else null
+    val activity = LocalActivity.current; val film = if (site != null) remember(site) { Cinema(ui, activity) } else null
     val own = watch(screen) { s -> s.tab(screen)?.content?.url.orEmpty() }.let { "youtube.com" in it }
     BoxWithConstraints((if (tabs.size > 1 && screen == null) modifier.padding(bottom = bar) else modifier).then(if (film != null) Modifier.cinema(film, own) else Modifier)) {
         val tall = maxWidth < 520.dp && maxHeight > maxWidth
@@ -202,6 +211,7 @@ fun Pages(id: String, tabs: List<String>, skin: Skin, full: Size, bar: Dp, top: 
                     if (screen == null) {
                         val t = if (tabs.size > 1) maxOf(top, 10.dp) else top; val b = if (tabs.size > 1) maxOf(bottom, 10.dp) else bottom
                         if (t > 0.dp || b > 0.dp) Corners(skin, full, { at }, t, b)
+                        if (tabs.size > 1 && tab != id) Coming(tab)
                         if (tabs.size > 1 && tab == id) Box(Modifier.fillMaxSize().border(2.dp, ink.accent, RoundedCornerShape(topStart = t, topEnd = t, bottomStart = b, bottomEnd = b)))
                     }
                 }
@@ -229,7 +239,33 @@ fun Pages(id: String, tabs: List<String>, skin: Skin, full: Size, bar: Dp, top: 
             } else rects.dropLast(1).forEach { r ->
                 if (kind == "hsep") { Line(0.dp, r.bottom, w, gap); Grip(w / 2, r.bottom + gap / 2, 84.dp, 40.dp, Modifier.size(44.dp, 5.dp)) }
                 else { Line(r.right, 0.dp, gap, h); Grip(r.right + gap / 2, h / 2, 40.dp, 84.dp, Modifier.size(5.dp, 44.dp)) }
+                // 나란히 열기를 쓰는 동안만 화살표가 보여요. 화살표가 가리키는 칸에 링크가 열려요.
+                val local by ui.browser.local.collectAsState(); val to = local.aside[split.id]?.takeIf { tabs.size == 2 }
+                if (to != null) { val down = kind == "hsep"
+                    Way(tabs.indexOf(to), down, if (down) Modifier.offset(w / 2 + 34.dp, r.bottom + gap / 2 - 21.dp) else Modifier.offset(r.right + gap / 2 - 21.dp, h / 2 + 34.dp)) {
+                        val next = when (tabs.indexOf(to)) { 1 -> 0; 0 -> -1; else -> 1 }; ui.browser.aside(id, tabs.getOrNull(next).orEmpty())
+                        ui.browser.note(when { next < 0 -> L("누른 칸에서 링크를 열어요"); down -> if (next == 1) L("누른 링크를 아래 칸에 열어요") else L("누른 링크를 위 칸에 열어요"); else -> if (next == 1) L("누른 링크를 오른쪽 칸에 열어요") else L("누른 링크를 왼쪽 칸에 열어요") })
+                    } }
             }
+        }
+    }
+}
+
+/** 옆 칸이 페이지를 받는 동안 그 칸의 위쪽에 보이는 얇은 선. 주소창에는 지금 칸만 나오니까요. */
+@Composable
+private fun Coming(tab: String) {
+    val ink = LocalInk.current; val n = watch(tab) { it.tab(tab)?.content?.let { c -> if (c.loading) c.progress else 100 } ?: 100 }; if (n == 100) return
+    val far by androidx.compose.animation.core.animateFloatAsState(n / 100f, label = "coming")
+    Box(Modifier.fillMaxWidth(far.coerceAtLeast(.06f)).height(3.dp).background(ink.accent))
+}
+
+/** 누른 링크가 열리는 칸을 가리키는 화살표. [to]는 받는 칸의 차례이고, 음수면 누른 칸에서 열려요. */
+@Composable
+private fun Way(to: Int, down: Boolean, modifier: Modifier, tap: () -> Unit) {
+    val ink = LocalInk.current; val on = to >= 0; val turn by androidx.compose.animation.core.animateFloatAsState((if (down) 90f else 0f) + if (to == 0) 180f else 0f, label = "way")
+    Box(modifier.size(42.dp).tap(ink.accent, CircleShape, label = L("링크를 여는 칸 바꾸기"), onClick = tap), Alignment.Center) {
+        Box(Modifier.size(26.dp).shadow(3.dp, CircleShape).background(if (on) ink.accent else ink.card, CircleShape), Alignment.Center) {
+            if (on) Icon(Ic.forward, if (ink.accent.lum() > .55f) Color(0xFF1A1A1A) else Color.White, 15.dp, modifier = Modifier.rotate(turn), weight = 2.6f) else Box(Modifier.size(6.dp).background(ink.cardFaint, CircleShape))
         }
     }
 }
@@ -245,6 +281,7 @@ fun Glance(wide: Boolean) {
     val title = watch(now) { it.tab(now)?.content?.title }.orEmpty(); val url = watch(now) { it.tab(now)?.content?.url }.orEmpty()
     // 폰에 있는 PDF는 카드가 아니라 화면 가득 보여줘요.
     val file = ui.file?.takeIf { url.startsWith("content:") }
+    if (ui.player?.tab == now) { Pane(now, Modifier.fillMaxSize().background(Color.Black), floating = true, refresh = false); return }
     if (file != null) {
         Column(Modifier.fillMaxSize().background(ink.card).pointerInput(Unit) { detectTapGestures { } }.windowInsetsPadding(clear()).pulled(ui.sheet == null && ui.screens.isEmpty())) {
             FileBar(file) { activity.shut(file) }
@@ -253,15 +290,15 @@ fun Glance(wide: Boolean) {
         return
     }
     val parent = watch(now) { s -> s.tab(now)?.parentId?.takeIf { p -> s.tab(p)?.content?.private == false } }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .42f * open.value)).pointerInput(Unit) { detectTapGestures { b.closeGlance() } }) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .42f * open.value)).pointerInput(Unit) { detectTapGestures { activity.unglance() } }) {
         Column(Modifier.align(Alignment.Center).windowInsetsPadding(clear()).padding(horizontal = if (wide) 56.dp else 10.dp, vertical = if (wide) 18.dp else 12.dp).fillMaxSize()
             .pulled(ui.sheet == null && ui.screens.isEmpty()).graphicsLayer { scaleX = .94f + .06f * open.value; scaleY = scaleX; alpha = open.value }
             .shadow(24.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(ink.card).pointerInput(Unit) { detectTapGestures { } }) {
             Row(Modifier.fillMaxWidth().height(50.dp).padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(Ic.close, L("글랜스 닫기"), ink.cardText, size = 20.dp) { b.closeGlance() }
+                IconButton(Ic.close, L("글랜스 닫기"), ink.cardText, size = 20.dp) { activity.unglance() }
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp)) { Label(title.ifBlank { com.timmnery.enso.host(url) }, ink.cardText, size = 14.sp, weight = FontWeight.Medium); if (title.isNotBlank()) Label(com.timmnery.enso.host(url), ink.cardFaint, size = 12.sp) }
                 val web = url.startsWith("http")
-                if (parent != null && web) IconButton(Ic.split, L("나눠 보기로 열기"), ink.cardText, size = 20.dp) { b.keepGlance(parent) }
+                if (parent != null && web) IconButton(Ic.split, L("나란히 열기"), ink.cardText, size = 20.dp) { b.keepGlance(parent) }
                 if (web) IconButton(Ic.expand, L("탭으로 열기"), ink.cardText, size = 20.dp) { b.keepGlance() }
             }
             Pane(now, Modifier.fillMaxWidth().weight(1f), floating = true, refresh = false)

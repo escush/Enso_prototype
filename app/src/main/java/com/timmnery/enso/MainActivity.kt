@@ -22,6 +22,7 @@ import androidx.core.view.allViews
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.timmnery.enso.ui.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -55,43 +56,24 @@ import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.base.feature.PermissionsFeature
 import org.mozilla.geckoview.GeckoView
 
-class MainActivity : AppCompatActivity() {
-    lateinit var ui: Ui
-        private set
-    private lateinit var prompts: PromptFeature
-    private lateinit var downloads: DownloadsFeature
-    private lateinit var sites: SitePermissionsFeature
-    private lateinit var full: FullScreenFeature
+class MainActivity : Stage() {
+    override fun face(url: String): String? = core.browser.let { b -> (listOfNotNull(b.glance.value) + ui.showing).firstOrNull { b.live(it)?.content?.url == url } ?: b.glance.value ?: b.current?.id }
+    override fun here() = core.browser.current?.engineState?.engineSession
     private var features: List<LifecycleAwareFeature> = emptyList()
 
-    private fun asker(target: () -> PermissionsFeature) = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        target().onPermissionsResult(r.keys.toTypedArray(), r.values.map { if (it) 0 else -1 }.toIntArray())
-    }
-    private val promptAsk = asker { prompts }
-    private val downloadAsk = asker { downloads }
-    private val siteAsk = asker { sites }
-    private var noticed: ((Boolean) -> Unit)? = null
     /** 받는 파일과, 그 파일 때문에 열린 빈 탭. */
     private val spare = mutableMapOf<String, String>()
     /** 다 받으면 바로 보여 줄 PDF. */
     private val soon = mutableSetOf<String>()
-    private val noticeAsk = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> val done = noticed; noticed = null; done?.invoke(ok) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         // 시스템이 앱을 다시 켤 때 예전 대화상자가 주인 없이 되살아나지 않게 해요. 탭은 저장 파일에서 이어져요.
         super.onCreate(null)
         core.opening = true; ui = Ui(core); ui.door = ::secretly
+        core.room.held = { it in ui.showing || it == ui.mini?.tab }
         val b = core.browser; val store = core.store
-        prompts = PromptFeature(
-            activity = this, store = store, fragmentManager = supportFragmentManager, tabsUseCases = core.tabs,
-            loginValidationDelegate = DefaultLoginValidationDelegate(core.logins),
-            isLoginAutofillEnabled = { true }, isSaveLoginEnabled = { !b.secret.value && core.local.value.safe.passwords }, loginDelegate = picker,
-            creditCardValidationDelegate = core.wallet.check, isCreditCardAutofillEnabled = { core.local.value.safe.cards }, creditCardDelegate = cards,
-            isAddressAutofillEnabled = { core.local.value.safe.addresses }, addressDelegate = places,
-            isSuggestEmailMaskEnabled = { false }, isEmailMaskFeatureEnabled = { false },
-            fileUploadsDirCleaner = core.uploads, onNeedToRequestPermissions = { promptAsk.launch(it) },
-        )
+        prompts = prompts()
         downloads = DownloadsFeature(
             applicationContext, store, core.downloads, downloadFileUtils = core.downloadFiles, onNeedToRequestPermissions = { downloadAsk.launch(it) },
             // 꼭 정해 줘야 해요. 비워 두면 안드로이드의 기본 다운로드에도 같은 파일을 시켜서, 두 번 받거나 ‘제목 없음’ 실패 알림이 떠요.
@@ -119,13 +101,15 @@ class MainActivity : AppCompatActivity() {
                 else ui.sheet = Sheet.Download(file.fileName ?: L("파일"), file.contentLength?.takeIf { it > 0 }?.let { core.sizes.formatSizeInBytes(it) }, same.value != null, { go(it) }, later, { open.value() }, ::stop, if (file.fileName.orEmpty().endsWith(".pdf", true) && b.live(file.sessionId.orEmpty())?.content?.isPdf != true) { n -> go(n, true) } else null)
             },
         )
-        sites = SitePermissionsFeature(
-            context = this, storage = core.permissions, fragmentManager = supportFragmentManager, onNeedToRequestPermissions = { siteAsk.launch(it) },
-            onShouldShowRequestPermissionRationale = { ActivityCompat.shouldShowRequestPermissionRationale(this, it) }, store = store, coroutineScope = lifecycleScope,
-            sitePermissionsRules = rules(core.local.value),
-            promptsStyling = SitePermissionsFeature.PromptsStyling(android.view.Gravity.BOTTOM, shouldWidthMatchParent = true),
-        )
+        sites = sites()
         core.notifications.bindToActivity(this)
+        lifecycleScope.launch { repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            androidx.window.layout.WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity).collect { i ->
+                val fold = i.displayFeatures.firstNotNullOfOrNull { f -> (f as? androidx.window.layout.FoldingFeature)?.takeIf { it.state == androidx.window.layout.FoldingFeature.State.HALF_OPENED && it.orientation == androidx.window.layout.FoldingFeature.Orientation.HORIZONTAL } }
+                if (fold == null) ui.flat = false
+                ui.hinge = fold?.bounds
+            }
+        } }
         lifecycleScope.launch { core.local.map(::rules).distinctUntilChanged().collect { sites.sitePermissionsRules = it } }
         lifecycleScope.launch { core.push.began.collect { notices() } }
         core.push.permit = { done -> runOnUiThread { if (android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == 0) done(true) else if (b.local.value.offered.contains("notices") && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
@@ -145,43 +129,40 @@ class MainActivity : AppCompatActivity() {
         features = features + listOf(prompts, downloads, sites, full, reader)
 
         core.guard.open(savedInstanceState == null)
+        if (savedInstanceState == null) { b.begin(); lifecycleScope.launch { core.drawn.await(); usual() } }
         lifecycleScope.launch { combine(b.secret, hiding, core.local) { secret, hide, l -> (secret || hide) to (l.safe.lock || l.safe.cover) }.distinctUntilChanged().collect { (secret, cover) ->
             // 새 안드로이드에서는 캡처를 막지 않고 최근 앱 화면만 가릴 수 있어요.
             val new = android.os.Build.VERSION.SDK_INT >= 33
             if (new) setRecentsScreenshotEnabled(!cover)
             window(WindowManager.LayoutParams.FLAG_SECURE, secret || (cover && !new))
         } }
+        // 메모리가 모자라 내려간 페이지가 되살아나면 엔진은 보고 있는 탭인 줄 몰라요. 다시 알려야 동영상 찾기와 플레이어가 이 탭에 물어봐요.
+        lifecycleScope.launch { store.stateFlow.map { s -> s.selectedTab?.engineState?.let { it.engineSession to it.crashed } }.distinctUntilChanged().collect { if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) active(true) } }
         lifecycleScope.launch { store.stateFlow.map { it.webExtensionPromptRequest }.distinctUntilChanged().collect(::extension) }
-        lifecycleScope.launch { store.stateFlow.map { s -> s.selectedTab?.let { t -> t.content.hitResult?.let { t.id to it } } }.distinctUntilChanged().collect { it?.let { (id, hit) -> core.menus.consumeHitResult(id); ui.sheet = Sheet.Link(id, hit) } } }
-        lifecycleScope.launch { store.stateFlow.map { s -> s.tabs.firstOrNull { it.id == b.glance.value }?.let { t -> t.content.hitResult?.let { t.id to it } } }.distinctUntilChanged().collect { it?.let { (id, hit) -> core.menus.consumeHitResult(id); ui.sheet = Sheet.Link(id, hit) } } }
+        lifecycleScope.launch { store.stateFlow.map { s -> s.selectedTab?.let { t -> t.content.hitResult?.let { t.id to it } } }.distinctUntilChanged().collect { it?.let { (id, hit) -> core.menus.consumeHitResult(id); held(id, hit) } } }
+        lifecycleScope.launch { store.stateFlow.map { s -> s.tabs.firstOrNull { it.id == b.glance.value }?.let { t -> t.content.hitResult?.let { t.id to it } } }.distinctUntilChanged().collect { it?.let { (id, hit) -> core.menus.consumeHitResult(id); held(id, hit) } } }
 
         lifecycleScope.launch { core.local.map { it.mine.clean }.distinctUntilChanged().collect { clean(it) } }
         // 확장이 작은 창을 띄우면 카드로 보여줘요.
         lifecycleScope.launch { store.stateFlow.map { s -> s.extensions.values.firstOrNull { it.popupSession != null }?.id }.distinctUntilChanged().collect { id -> if (id != null) ui.sheet = Sheet.Popup(id) else if (ui.sheet is Sheet.Popup) ui.sheet = null } }
 
         core.key = { used -> keys.answer(used) }
+        core.typed = { t -> runOnUiThread { if (!ui.covered && !ui.drawer) { ui.seed = t; ui.sheet = Sheet.Find } } }
         setContentView(object : android.widget.FrameLayout(this) {
             // 자판 앱이 Ctrl 키를 먼저 가져가지 않게 그 앞에서 받아요.
             override fun dispatchKeyEventPreIme(e: android.view.KeyEvent) = keys.take(e) || super.dispatchKeyEventPreIme(e)
         }.apply {
-            addView(androidx.compose.ui.platform.ComposeView(context).apply { setContent { CompositionLocalProvider(LocalUi provides ui, LocalActivity provides this@MainActivity) { Root() } } })
+            addView(androidx.compose.ui.platform.ComposeView(context).apply { setContent { CompositionLocalProvider(LocalUi provides ui, LocalActivity provides this@MainActivity, LocalStage provides this@MainActivity) { Root() } } })
         })
         if (!core.local.value.welcomed) ui.screens += Screen.Welcome
-        handle(intent); core.ready()
-    }
-
-    /** 사이트가 권한을 달라고 할 때의 기본 답. 영상 자동 재생은 접근성 설정에서 켜기 전까지 막아요. */
-    private fun rules(l: Local): SitePermissionsRules {
-        val ask = SitePermissionsRules.Action.ASK_TO_ALLOW; val play = SitePermissionsRules.AutoplayAction.ALLOWED; val stop = SitePermissionsRules.AutoplayAction.BLOCKED
-        return SitePermissionsRules(camera = ask, location = ask, notification = if (l.safe.notices) ask else SitePermissionsRules.Action.BLOCKED, microphone = ask,
-            autoplayAudible = if (l.mine.auto && l.mine.loud) play else stop, autoplayInaudible = if (l.mine.auto) play else stop,
-            persistentStorage = ask, mediaKeySystemAccess = ask, crossOriginStorageAccess = ask, localDeviceAccess = ask, localNetworkAccess = ask)
+        // 폰이 앱을 내렸다가 되살리거나 최근 앱에서 다시 열면, 처음에 받은 링크가 그대로 다시 와요. 이미 연 것이니 또 열지 않아요.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) handle(intent)
+        core.ready()
     }
 
     /** 카드 번호를 보여 주는 동안 화면 캡처를 막아요. */
     private val hiding = kotlinx.coroutines.flow.MutableStateFlow(false)
     fun hide(on: Boolean) { hiding.value = on }
-    private fun window(flag: Int, on: Boolean) = if (on) window.addFlags(flag) else window.clearFlags(flag)
 
     /** 새 언어로 보이도록 앱을 다시 켜요. */
     private var leaving = false
@@ -193,13 +174,11 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) { super.onConfigurationChanged(newConfig); spoken() }
 
-    override fun onResume() { super.onResume(); core.fills.look(); core.fills.back() }
-    override fun onPause() { core.fills.left(); super.onPause() }
-    override fun onStart() { super.onStart(); core.halt.back(); spoken(); core.guard.back(); veil(); features.forEach { it.start() }; core.account.foreground(true); core.push.foreground(true); core.loads.front.value = true }
+    override fun onStart() { super.onStart(); core.halt.back(); spoken(); core.guard.back(); veil(); features.forEach { it.start() }; core.account.foreground(true); core.push.foreground(true); core.loads.front.value = true; core.room.front(true) }
     override fun onStop() {
         super.onStop(); features.forEach { it.stop() }; core.account.foreground(false); core.push.foreground(false); core.loads.front.value = false
         core.scope.launch { core.saveNow() }
-        if (!isChangingConfigurations) { core.halt.leave(); core.guard.leave() }
+        if (!isChangingConfigurations) { core.halt.leave(); core.guard.leave(); core.room.front(false) }
         // 잠근 스페이스는 앱을 나가면 다시 잠겨요.
         if (!isChangingConfigurations) core.browser.unlocked.value = emptySet()
     }
@@ -207,11 +186,6 @@ class MainActivity : AppCompatActivity() {
     // 앱을 닫아도 재생 서비스가 엔진을 붙잡고 있을 수 있어서, 닫을 때는 설정과 상관없이 멈춰요.
     override fun onDestroy() { if (isFinishing && !isChangingConfigurations) core.halt.leave(closed = true); if (isFinishing && !isChangingConfigurations && !core.local.value.safe.stay) core.browser.hushed(); if (!isChangingConfigurations) { noticed?.invoke(false); noticed = null; core.push.permit = null; core.key = null }; super.onDestroy() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handle(intent) }
-
-    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!prompts.onActivityResult(requestCode, data, resultCode)) super.onActivityResult(requestCode, resultCode, data)
-    }
 
     /** 다른 앱에서 연 링크, 공유한 글, 검색. */
     private fun handle(intent: Intent?) {
@@ -230,7 +204,27 @@ class MainActivity : AppCompatActivity() {
         intent?.action = Intent.ACTION_MAIN
         val b = core.browser
         ui.sheet = null; ui.screens.removeAll { it != Screen.Welcome }; ui.drawer = false; b.closeGlance(); b.secret.value = false
-        b.open(b.target(text), source = SessionState.Source.External.ActionView(null))
+        val l = b.local.value; val url = b.target(text)
+        if (l.mine.little) b.glance(url, null, outside = true) else b.open(url, source = SessionState.Source.External.ActionView(null), beside = l[Zen.outside] == Zen.BESIDE)
+    }
+
+    /** 글랜스를 닫아요. 다른 앱에서 연 링크였으면 그 앱으로 돌아가요. */
+    fun unglance() { val out = core.browser.visitor; core.browser.closeGlance(); if (out) moveTaskToBack(true) }
+
+    /** 링크나 그림을 길게 눌렀을 때. 바로 글랜스로 열기로 했으면 메뉴 없이 열어요. */
+    private fun held(id: String, hit: mozilla.components.concept.engine.HitResult) {
+        val url = when (hit) { is mozilla.components.concept.engine.HitResult.UNKNOWN -> hit.src; is mozilla.components.concept.engine.HitResult.IMAGE_SRC -> hit.uri; else -> null }?.takeIf { it.startsWith("http") }
+        if (url != null && core.local.value.mine.long && core.browser.glance.value == null) core.browser.glance(url, core.browser.live(id)) else ui.sheet = Sheet.Link(id, hit)
+    }
+
+    /** 엔소가 기본 브라우저가 아니면 하루에 한 번 알려 줘요. */
+    private fun usual() {
+        val l = core.local.value; val day = 24 * 3_600_000L; val now = System.currentTimeMillis()
+        if (!l[Zen.check] || !l.welcomed || now - l.asked < day || android.os.Build.VERSION.SDK_INT < 29) return
+        val role = getSystemService(android.app.role.RoleManager::class.java) ?: return
+        if (!role.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER) || role.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER)) return
+        core.browser.set { it.copy(asked = now) }
+        core.browser.notes.tryEmit(Note(L("엔소가 기본 브라우저가 아니에요"), { ui.show(Screen.Usual) }, L("바꾸기")))
     }
 
     /** 웹사이트 알림을 눌렀을 때. 사이트가 스스로 탭을 열지 않으면 그 사이트의 탭으로 가요. */
@@ -247,19 +241,6 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    fun fullscreen(on: Boolean) {
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (on) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
-        }
-        ui.full = on
-        // 화면이 돌 때 아직 그려지지 않은 자리가 하얗게 번쩍이지 않게, 전체 화면 동안에는 엔진의 바탕을 검게 해요.
-        val ground = if (on) android.graphics.Color.BLACK else core.blank(core.local.value.dark)
-        window.decorView.allViews.filterIsInstance<GeckoView>().forEach { it.session?.compositorController?.clearColor = ground }
-        if (!on && core.local.value.mine.clean) clean(true)
-        window(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, on || ui.awake)
-    }
-
     private val opener = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null && !look(u, nameOf(u), contentResolver.getType(u))) core.browser.note(L("PDF와 텍스트 파일을 열 수 있어요")) }
     /** 폰에 있는 PDF와 글을 골라서 열어요. */
     fun pick() = opener.call(arrayOf("application/pdf", "text/*", "application/octet-stream"), core.browser)
@@ -271,14 +252,6 @@ class MainActivity : AppCompatActivity() {
     fun keep(u: android.net.Uri?) {
         if (u != null) runCatching { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }.onFailure { core.browser.note(L("이 폴더에는 저장할 수 없어요")); return }
         core.browser.set { it.copy(mine = it.mine.copy(folder = u?.toString().orEmpty())) }
-    }
-
-    fun leaveFullscreen() = full.onBackPressed()
-
-    /** 화면을 꽉 채우려고 시계 줄을 숨겨요. 쓸어내리면 잠깐 보여요. */
-    private fun clean(on: Boolean) = WindowInsetsControllerCompat(window, window.decorView).run {
-        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (on) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
     }
 
     // ---- 도구 ----
@@ -302,14 +275,18 @@ class MainActivity : AppCompatActivity() {
         runCatching { hear.launch(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)) }.onFailure { core.browser.note(L("이 폰에 음성 입력 앱이 없어요")) }
     }
 
-    /** 이 주소를 다른 앱에서 열어요. */
-    fun elsewhere(url: String, type: String? = null) {
-        val view = Intent(Intent.ACTION_VIEW).apply { if (type != null) setDataAndType(android.net.Uri.parse(url), type) else data = android.net.Uri.parse(url); if (url.startsWith("content:")) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        runCatching { startActivity(Intent.createChooser(view, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))) }.onFailure { core.browser.note(L("열 수 있는 앱이 없어요")) }
+    /** 앱처럼 쓸 수 있는 사이트면 앱으로 설치할지 물어보고, 아니면 바로가기를 놓아요. */
+    fun shortcut(id: String) {
+        val t = core.browser.live(id); val app = t?.takeIf { !it.content.private }?.let { core.apps.holding(it.content.url) }
+        when {
+            app != null -> ui.sheet = com.timmnery.enso.ui.Sheet.Pick(app.name, listOf(com.timmnery.enso.ui.Choice(L("앱에서 열기"), com.timmnery.enso.ui.Ic.out) { core.apps.open(app, this) }, com.timmnery.enso.ui.Choice(L("이 페이지의 바로가기 놓기"), com.timmnery.enso.ui.Ic.home) { pin(id) }))
+            core.apps.manifest(t) != null -> ui.sheet = com.timmnery.enso.ui.Sheet.Install(id)
+            else -> pin(id)
+        }
     }
 
     /** 폰 홈 화면에 이 페이지의 아이콘을 만들어요. */
-    fun shortcut(id: String) {
+    fun pin(id: String) {
         val c = core.browser.live(id)?.content?.takeIf { it.url.startsWith("http") } ?: return
         if (!androidx.core.content.pm.ShortcutManagerCompat.isRequestPinShortcutSupported(this)) { core.browser.note(L("이 폰의 홈 화면은 아이콘 추가를 받지 않아요")); return }
         val icon = c.icon?.let { i ->
@@ -333,10 +310,7 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    /** 배경이 밝으면 시계와 배터리를 어둡게 그려요. */
-    fun bars(dark: Boolean) = WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
 
-    fun notices() { if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != 0) noticeAsk.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
     /** 받은 파일을 열어요. 여기서 볼 수 있는 파일은 여기서, 나머지는 다른 앱으로 열어요. */
     fun open(got: mozilla.components.browser.state.state.content.DownloadState, elsewhere: Boolean = false) { lifecycleScope.launch { show(core.loads.tidy(got), elsewhere) } }
@@ -348,9 +322,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 지문이나 화면 잠금으로 본인인지 확인해요. */
-    /** 앱 잠금을 풀어요. */
-    fun enter() = unlock(L("엔소 잠금 해제")) { core.guard.locked.value = false; if (core.browser.secret.value) core.guard.sealed.value = false }
-
     /** 비밀 탭이 잠겨 있으면 풀고 나서 해요. 보던 비밀 탭 때문에 앱을 막 풀었으면 두 번 묻지 않아요. */
     private fun secretly(done: () -> Unit) = if (!core.browser.veiled) done() else unlock(L("비밀 탭 잠금 해제")) { core.guard.sealed.value = false; done() }
 
@@ -362,37 +333,6 @@ class MainActivity : AppCompatActivity() {
         val s = ui.sheet; ui.sheet = null; if (s is Sheet.Download) s.no(); if (s is Sheet.Permission) s.done(false)
         ui.screens.removeAll { it != Screen.Welcome }; if (ui.full) leaveFullscreen()
     }
-
-    fun unlock(title: String = L("스페이스 잠금"), no: () -> Unit = {}, done: () -> Unit) {
-        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = done()
-            override fun onAuthenticationError(code: Int, text: CharSequence) { if (code == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL || code == BiometricPrompt.ERROR_NO_BIOMETRICS) core.browser.note(L("폰에 화면 잠금을 먼저 설정해 주세요")); no() }
-        })
-        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title).setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL).build())
-    }
-
-    private val picker = object : LoginDelegate {
-        override val loginPickerView = Bar<Login> { ui.logins = it }
-    }
-    fun pick(login: Login) {
-        fun fill() { picker.loginPickerView.selectablePromptListener?.onOptionSelect(login) }
-        if (core.local.value.safe.askFill) unlock(L("비밀번호 채우기"), done = ::fill) else fill()
-    }
-
-    /** 카드. 고르면 지문을 확인한 다음에 넣어요. */
-    private val cards = object : CreditCardDelegate {
-        override val creditCardPickerView = Bar<CreditCardEntry> { ui.cards = it }
-        override val onSelectCreditCard = {
-            if (core.local.value.safe.askCard) unlock(L("카드 채우기"), { prompts.onBiometricResult(false) }) { prompts.onBiometricResult(true) } else prompts.onBiometricResult(true)
-        }
-    }
-    fun pick(card: CreditCardEntry) { cards.creditCardPickerView.selectablePromptListener?.onOptionSelect(card) }
-
-    private val places = object : AddressDelegate {
-        override val addressPickerView = Bar<Address> { ui.places = it }
-        override val onManageAddresses = { }
-    }
-    fun pick(address: Address) { places.addressPickerView.selectablePromptListener?.onOptionSelect(address); core.wallet.finish(address) }
 
     private fun extension(r: WebExtensionPromptRequest?) {
         fun done() = core.store.dispatch(WebExtensionAction.ConsumePromptRequestWebExtensionAction)
@@ -410,13 +350,4 @@ class MainActivity : AppCompatActivity() {
             else -> done()
         }
     }
-}
-
-/** 키보드 위에 고를 것을 띄우는 자리. 화면은 [Ui]가 그려요. */
-private class Bar<T>(private val show: (List<T>) -> Unit) : AutocompletePrompt<T> {
-    override var selectablePromptListener: SelectablePromptView.Listener<T>? = null
-    override var isPromptDisplayed = false; private set
-    override fun populate(options: List<T>) = show(options)
-    override fun showPrompt() { isPromptDisplayed = true }
-    override fun hidePrompt() { isPromptDisplayed = false; show(emptyList()) }
 }

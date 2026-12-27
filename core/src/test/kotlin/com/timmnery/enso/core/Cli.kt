@@ -26,11 +26,19 @@ fun Library.show(): JsonObject = buildJsonObject {
     })
 }
 
+/** 시험용 설정 저장소. */
+class PrefBox(var all: Map<String, JsonPrimitive>) : PrefHost {
+    override var prefState = PrefState()
+    override fun mine() = all
+    override fun matched(take: Map<String, JsonPrimitive>, state: PrefState) { all = all + take; prefState = state }
+}
+
 fun main(args: Array<String>) {
     val (path, server, key) = args
     val host = FileHost(File(path))
     val sync = SpacesSync(host) { System.err.println(it) }
     val storage = Storage(UrlHttp, SyncAuth("1-abc", "good-phone", key, server))
+    val box = PrefBox(emptyMap()); val prefs = PrefsSync(box) { System.err.println(it) }
     fun tab(title: String) = host.state.library.tabs.first { it.str("title") == title }.id
     fun space(name: String) = host.state.library.spaces.first { it.str("name") == name }.id
     fun folder(name: String) = host.state.library.folders.first { it.str("name") == name }.id
@@ -41,6 +49,9 @@ fun main(args: Array<String>) {
             when (o.str("do")) {
                 "sync" -> JsonPrimitive(sync.run(storage, key, o.bool("on")).toString())
                 "show" -> host.state.library.show()
+                "set" -> { box.all += o["prefs"]!!.jsonObject.mapValues { it.value.jsonPrimitive }; JsonObject(box.all) }
+                "prefs" -> { val r = prefs.run(storage, key, o.bool("on")); buildJsonObject { put("result", r.toString()); put("all", JsonObject(box.all)) } }
+                "boxes" -> JsonArray(host.state.library.containers.map { JsonPrimitive((it.str("name") ?: "?") + ":" + it.id.take(8) + ":" + it.str("color") + ":" + it.str("icon")) })
                 "raw" -> host.state.toJson()
                 "look" -> { val l = Look.of(o["theme"], o.bool("dark")); val w = 400.0; val h = 300.0
                     buildJsonObject { put("dark", l.dark); put("accent", JsonArray(l.accent.map { JsonPrimitive(it) })); put("text", JsonArray(l.text.map { JsonPrimitive(it) }))

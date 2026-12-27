@@ -3,7 +3,9 @@ package com.timmnery.enso
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -13,7 +15,8 @@ class Film(val url: String, val type: String, val size: Long, val length: Double
     val stream get() = "mpegurl" in type.lowercase() || url.substringBefore('?').lowercase().endsWith(".m3u8")
     val dash get() = "dash" in type.lowercase() || url.substringBefore('?').lowercase().endsWith(".mpd")
 }
-class Playing(val playing: Boolean, val rate: Float, val loop: Boolean, val at: Double, val length: Double)
+/** [src]는 영상 파일의 주소예요. 조각내어 트는 영상이면 비어 있어요. [texts]는 자막의 이름과 켜져 있는지. */
+class Playing(val playing: Boolean, val rate: Float, val loop: Boolean, val at: Double, val length: Double, val live: Boolean = false, val wait: Boolean = false, val src: String = "", val texts: List<Pair<String, Boolean>> = emptyList())
 class Script(val lang: String, val from: Int, val text: List<String>)
 /** 페이지 안에서 영상이 있는 자리. [tab]은 확장이 부르는 탭 번호, [wide]는 화면의 폭이 페이지에서 몇 칸인지. [at]은 페이지 위에 작은 창으로 띄워 뒀던 구석이에요. */
 data class Seen(val tab: Int, val x: Float, val y: Float, val w: Float, val h: Float, val wide: Float, val playing: Boolean, val at: Pair<Float, Float>? = null)
@@ -78,11 +81,24 @@ class Page(private val core: Core) {
         return (net + rest).distinctBy { it.url }.sortedWith(compareBy<Film> { it.audio }.thenByDescending { it.stream || it.dash }.thenByDescending { if (it.stream || it.dash) 0 else it.size })
     }
 
-    suspend fun media(op: String = "", value: Any? = null): Playing? = (ask("media", 1200 * SLOW, "op" to op, "value" to value) as? JSONObject)?.let {
-        Playing(it.optBoolean("playing"), it.optDouble("rate", 1.0).toFloat(), it.optBoolean("loop"), it.optDouble("at", 0.0), it.optDouble("length", 0.0))
+    /** 영상의 상태를 묻거나 바꿔요. [player]면 플레이어로 보는 영상만 답해요. */
+    suspend fun media(op: String = "", value: Any? = null, player: Boolean = false): Playing? {
+        // 페이지를 만지지 않고 앱의 재생 버튼부터 누르면 엔진이 자동 재생으로 보고 막아요. 사용자가 눌렀다고 먼저 알리고, 그 소식이 닿은 뒤에 시켜요.
+        if (op == "toggle") { withContext(Dispatchers.Main) { press?.invoke() }; delay(60 * SLOW) }
+        return (ask("media", 1200 * SLOW, "op" to op, "value" to value, "player" to player) as? JSONObject)?.let(::playing)
     }
+    /** 지금 보는 페이지를 사용자가 만진 것으로 엔진에 알려요. 맨 앞에 있는 창이 정해 둬요. */
+    var press: (() -> Unit)? = null
+    private fun playing(it: JSONObject) =
+        Playing(it.optBoolean("playing"), it.optDouble("rate", 1.0).toFloat(), it.optBoolean("loop"), it.optDouble("at", 0.0), it.optDouble("length", 0.0), it.optBoolean("live"), it.optBoolean("wait"), it.optString("src"),
+            it.optJSONArray("texts")?.each().orEmpty().map { t -> t.optString("name") to t.optBoolean("on") })
+
+    /** 페이지가 영상을 화면 가득 띄웠거나(비율) 내려놨어요(null). */
+    var player: ((ratio: Float?, url: String) -> Unit)? = null
 
     suspend fun read(): Script? = (ask("read", 4000) as? JSONObject)?.let { o -> val t = o.getJSONArray("text"); Script(o.optString("lang"), o.optInt("from"), (0 until t.length()).map(t::getString)) }?.takeIf { it.text.isNotEmpty() }
+    /** 열려 있는 [page]가 자기 로그인으로 받아 온 것: 상태, 마지막 주소, 내용. */
+    suspend fun fetch(page: String, href: String, body: String?): Triple<Int, String, String>? = (ask("fetch", 15_000, "url" to page, "href" to href, "body" to body) as? String)?.let(::JSONObject)?.let { Triple(it.optInt("status"), it.optString("url"), it.optString("text")) }
     suspend fun insert(text: String): Boolean = ask("insert", 800, "text" to text) != null
     /** 주소를 넣고, 넣은 칸 수를 알려 줘요. [all]이면 커서가 없어도 페이지에서 주소 칸을 찾아요. */
     suspend fun address(a: mozilla.components.concept.storage.Address, all: Boolean): Int {

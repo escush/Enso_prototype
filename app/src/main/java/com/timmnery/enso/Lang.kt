@@ -54,14 +54,15 @@ object Lang {
     private fun prefs(c: Context) = c.getSharedPreferences("lang", Context.MODE_PRIVATE)
 }
 
-private val SLOT = Regex("""\{(\d)(?:\|([^|}]*)\|([^}]*))?\}""")
+private val SLOT = Regex("""\{(\d)(?:\|([^|}]*)\|([^}]*))?\}(?:([’”]?)(을|를|은|는|이|가|과|와|으로|로)(?=[ ,.?!]|$))?""")
 
-/** 지금 언어로 바꾼 글. {0}에는 뒤의 값이 차례로 들어가고, {0|tab|tabs}는 값이 1이면 앞, 아니면 뒤의 말이 돼요. */
+/** 지금 언어로 바꾼 글. {0}에는 뒤의 값이 차례로 들어가고, {0|tab|tabs}는 값이 1이면 앞, 아니면 뒤의 말이 돼요. 값 뒤의 조사는 값에 맞춰 골라요. */
 fun L(text: String, vararg args: Any?): String {
     val said = Lang.words[text] ?: text
     return if (args.isEmpty()) said else SLOT.replace(said) { m ->
         val value = args.getOrNull(m.groupValues[1].toInt()).toString()
-        if ('|' !in m.value) value else if (value == "1") m.groupValues[2] else m.groupValues[3]
+        val word = if ('|' !in m.value) value else if (value == "1") m.groupValues[2] else m.groupValues[3]
+        word + m.groupValues[4] + m.groupValues[5].let { if (it.isEmpty()) it else com.timmnery.enso.core.josa(word, it) }
     }
 }
 

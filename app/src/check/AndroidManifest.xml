@@ -4,6 +4,6 @@
     <application>
         <profileable android:shell="true" />
         <receiver android:name=".Ask" android:exported="true" android:permission="android.permission.DUMP" />
-        <provider android:name=".Probe" android:authorities="com.timmnery.enso.probe" android:exported="true" android:permission="android.permission.DUMP" />
+        <provider android:name=".Probe" android:authorities="${applicationId}.probe" android:exported="true" android:permission="android.permission.DUMP" />
     </application>
 </manifest>

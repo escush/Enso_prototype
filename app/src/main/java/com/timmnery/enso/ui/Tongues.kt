@@ -22,7 +22,7 @@ fun TonguesScreen() {
         val list = all?.fromLanguages.orEmpty().map { it.code.substringBefore('-') }.distinct().filter { it != mother && it !in have }.map { it to (tongue(it) ?: it) }.sortedBy { it.second }
         if (list.isEmpty()) b.note(L("언어 목록을 아직 받지 못했어요")) else ui.sheet = Sheet.Pick(title, list.map { (c, n) -> Choice(n) { pick(c) } })
     }
-    Frame(L("번역")) {
+    Frame(L("번역할 언어")) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item { Item(L("어떤 언어로 읽을까요"), L("번역은 폰 안에서 하고, 페이지의 글을 밖으로 보내지 않아요"), Ic.translate, onClick = {
                 val to = all?.toLanguages.orEmpty().map { it.code to (tongue(it.code) ?: it.code) }.sortedBy { it.second }

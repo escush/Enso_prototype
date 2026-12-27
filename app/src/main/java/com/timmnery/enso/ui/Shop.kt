@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -26,7 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.webextension.WebExtension
 
-private val art = android.util.LruCache<String, ImageBitmap>(80)
+internal val art = android.util.LruCache<String, ImageBitmap>(80)
 
 @Composable
 private fun WareIcon(url: String?) {
@@ -80,13 +81,16 @@ fun AddonsScreen() {
         /** PC용이면 대신 쓸 것부터 권해요. */
         fun add() { val other = if (w.phone) null else swap(w.id); if (w.phone) scope.launch { put(w) } else ui.sheet = Sheet.Pick(w.name, listOfNotNull(other?.let { o -> Choice(L("대신 ‘{0}’ 설치", o.short), Ic.phone) { ui.core.scope.launch { put(o) } } }, Choice(L("그래도 이걸 설치"), Ic.puzzle) { ui.core.scope.launch { put(w) } })) }
         Item(if (about != null) w.short else w.name, if (w.phone) about ?: w.about.ifBlank { null } else instead(w.id), lead = { WareIcon(w.icon) }) {
-            if (w.id in busy) Label(L("설치 중"), ink.cardFaint, size = 13.sp) else if (have) Icon(Ic.check, ink.accentOnCard, 20.dp) else IconButton(Ic.plus, L("설치"), ink.cardText) { add() }
+            if (w.id in busy) Label(L("설치 중"), ink.cardFaint, Modifier.padding(vertical = 13.dp), size = 13.sp) else if (have) Icon(Ic.check, ink.accentOnCard, 20.dp) else IconButton(Ic.plus, L("설치"), ink.cardText) { add() }
         }
     }
 
     Frame(L("확장 프로그램")) {
         Field(q, { q = it }, L("폰에서 되는 확장 찾기"), Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        val list = rememberLazyListState(); val count = mine?.size ?: 0; val had = remember { intArrayOf(-1) }
+        // 새로 설치한 것은 맨 위에 생기니까, 보이게 올려요.
+        LaunchedEffect(count) { if (mine != null) { if (had[0] in 0..<count && found == null) list.animateScrollToItem(0); had[0] = count } }
+        LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 24.dp)) {
             found?.let { hits ->
                 if (hits.isEmpty()) item { Empty(if (fail) L("상점에 연결하지 못했어요.\n인터넷 연결을 확인해 주세요.") else L("찾는 확장이 없어요")) }
                 items(hits, key = { it.id }) { WareRow(it) }

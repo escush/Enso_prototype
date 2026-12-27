@@ -9,6 +9,7 @@ import com.timmnery.enso.core.Rec
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.feature.readerview.ReaderViewFeature
 import mozilla.components.feature.readerview.view.ReaderViewControlsView
@@ -45,16 +46,27 @@ sealed interface Sheet {
     data object Translate : Sheet
     /** 고른 글 번역. 언어를 직접 골랐으면 [from], [to]에 담겨요. */
     data class Words(val text: String, val from: String? = null, val to: String? = null, val turn: Int = 0) : Sheet
+    /** 이 페이지를 폰에 앱으로 설치하기. */
+    data class Install(val tab: String) : Sheet
+    /** 시작 페이지 꾸미기. */
+    data object Dress : Sheet
     data object Films : Sheet
+    /** TV로 보내기. [film]이 null이면 지금 보는 영상이에요. */
+    data class Tv(val film: com.timmnery.enso.Film?) : Sheet
     data object Memos : Sheet
     data object Filter : Sheet
     data object Size : Sheet
+    data object Night : Sheet
     data object Extras : Sheet
     data class Popup(val ext: String) : Sheet
     /** 도구 하나를 고르기. 없음이면 null을 돌려줘요. */
     data class Tools(val title: String, val now: String?, val except: String, val none: Boolean = true, val done: (String?) -> Unit) : Sheet
     /** 단축키 하나의 키 바꾸기. */
     data class Key(val id: String) : Sheet
+    /** 컨테이너 만들기와 고치기. */
+    data class Box(val id: String?) : Sheet
+    /** 검색 엔진의 이름과 키워드 바꾸기. */
+    data class Engine(val id: String) : Sheet
 }
 
 /** 폰에 있는 파일. [outside]면 다른 앱에서 연 거라서, 닫으면 그 앱으로 돌아가요. [from]은 파일을 고른 화면(다운로드 목록 같은 곳)이에요. */
@@ -79,7 +91,16 @@ sealed interface Screen {
     /** 설정의 갈래들. */
     data object Mine : Screen
     data object Dock : Screen
-    data object Web : Screen
+    data object Tabs : Screen
+    data object Boxes : Screen
+    data object Links : Screen
+    data object Speech : Screen
+    data object Locales : Screen
+    data object Ties : Screen
+    data object More : Screen
+    data object Rights : Screen
+    data object About : Screen
+    data object Calls : Screen
     data object Ads : Screen
     data object Search : Screen
     data object Fill : Screen
@@ -88,6 +109,8 @@ sealed interface Screen {
     data object Ease : Screen
     data object Keys : Screen
     data object Notices : Screen
+    /** 설치한 웹앱들. */
+    data object Apps : Screen
     data object Tongues : Screen
     data class Paper(val uri: android.net.Uri, val name: String) : Screen
     data object Bar : Screen
@@ -105,11 +128,23 @@ class Ui(val core: Core) {
     /** 좁은 화면에서 옆에서 나오는 사이드바. 넓은 화면의 축소 모드에서도 써요. */
     var drawer by mutableStateOf(false)
     var wide by mutableStateOf(false)
+    /** 설정에서 배치를 고치는 화면. true면 펼친 화면이고, null이면 지금 화면이에요. */
+    var desk by mutableStateOf<Boolean?>(null)
     /** 동영상 전체 화면. */
     var full by mutableStateOf(false)
+    /** 플레이어로 보는 영상. 그동안 [full]도 켜져 있어요. */
+    var player by mutableStateOf<Player?>(null)
+    /** 설치한 웹앱의 창이면 그 창. 브라우저 화면이면 null이에요. */
+    var solo: com.timmnery.enso.Solo? = null
+    /** 폰을 가로로 반쯤 접었을 때 접힌 곳. [flat]이면 이번에는 조작판 없이 화면을 다 써요. */
+    var hinge by mutableStateOf<android.graphics.Rect?>(null)
+    var flat by mutableStateOf(false)
     /** 한 손 모드: 페이지의 위쪽을 엄지가 닿는 곳까지 내려요. */
     var low by mutableStateOf(false)
     /** 나눠 본 칸의 크기(가로, 세로 비율)와, 화면이 좁고 길어서 좌우를 위아래로 바꿔 보여 주는 중인지. */
+    /** 링크를 나란히 보는 동안 사이드바가 비켜 있으면 그 나눠 보기. [firm]은 비키지 않기로 한 나눠 보기예요. */
+    var tuck by mutableStateOf<String?>(null); var firm by mutableStateOf<String?>(null)
+    val docked get() = wide && !browser.local.value.compact && tuck == null
     val ratios = mutableStateMapOf<String, androidx.compose.ui.geometry.Offset>()
     var tall by mutableStateOf(false)
     /** 뒤로 쓸기를 얼마나 당겼는지(0~1)와 어느 쪽에서 당기는지(왼쪽 1, 오른쪽 -1). */
@@ -131,6 +166,8 @@ class Ui(val core: Core) {
     var awake by mutableStateOf(false)
     var jot by mutableStateOf("")
     var from by mutableStateOf<String?>(null)
+    /** ‘페이지에서 찾기’를 열 때 미리 적어 둘 글자. */
+    var seed = ""
     /** 단축키를 바꾸려고 방금 누른 키와, 쓸 수 없는 키를 눌렀는지. */
     var caught by mutableStateOf<com.timmnery.enso.core.Combo?>(null)
     var refused by mutableStateOf(false)
@@ -149,12 +186,12 @@ class Ui(val core: Core) {
     /** 설정의 갈래에 들어갔다 나와도 목록은 보던 자리에 있어요. */
     var place = androidx.compose.foundation.ScrollState(0)
 
-    fun show(s: Screen) { if (s == Screen.Settings) place = androidx.compose.foundation.ScrollState(0); sheet = null; drawer = false; screens += s }
+    fun show(s: Screen) { if (s == Screen.Settings) place = androidx.compose.foundation.ScrollState(0); desk = null; sheet = null; drawer = false; screens += s }
     fun address() { if (shut()) return door { address() }; val t = browser.current; sheet = Sheet.Command(t?.content?.url?.takeIf { it.startsWith("http") }.orEmpty(), newTab = t == null) }
     /** 새 탭을 열어요. 고정한 사이트를 보기로 했으면 그 화면이, 아니면 검색창이 바로 나와요. 이미 그 화면이거나 비밀 탭이면 검색창이에요. */
     fun newTab() {
         if (shut()) return door { newTab() }
-        if (browser.local.value.mine.tab != "page" || browser.secret.value || browser.home.value && (browser.fresh.value || wide && !browser.local.value.compact)) sheet = Sheet.Command("", newTab = true)
+        if (browser.local.value.mine.tab != "page" || browser.secret.value || browser.home.value && (browser.fresh.value || docked)) sheet = Sheet.Command("", newTab = true)
         else { sheet = null; drawer = false; low = false; browser.blank() }
     }
     /** 잠긴 비밀 탭을 보는 중이면 true. 그때는 지문을 확인하고 나서 주소창을 열어요. */
@@ -186,6 +223,8 @@ class Reading(private val ui: Ui) : ReaderViewControlsView {
 }
 
 val LocalActivity = staticCompositionLocalOf<com.timmnery.enso.MainActivity> { error("no activity") }
+/** 브라우저 화면과 웹앱 화면이 함께 쓰는 것만 필요할 때. */
+val LocalStage = staticCompositionLocalOf<com.timmnery.enso.Stage> { error("no stage") }
 val LocalUi = staticCompositionLocalOf<Ui> { error("no ui") }
 
 @Composable
@@ -203,7 +242,8 @@ fun <T> watch(vararg keys: Any?, pick: (BrowserState) -> T): T {
 /** 지금 화면에 보이는 탭의 id. 첫 화면이면 null이에요. */
 @Composable
 fun currentId(): String? {
-    val ui = LocalUi.current; val home by ui.browser.home.collectAsState(); val sealed by ui.core.guard.sealed.collectAsState()
+    val ui = LocalUi.current; ui.solo?.let { return it.top }
+    val home by ui.browser.home.collectAsState(); val sealed by ui.core.guard.sealed.collectAsState()
     val id = watch(sealed) { s -> s.selectedTabId?.takeUnless { sealed && s.tab(it)?.content?.private == true } }
     return id.takeIf { !home }
 }
@@ -217,3 +257,5 @@ fun blank(): Boolean { val b = LocalUi.current.browser; val home by b.home.colle
 fun veiled(): Boolean { val sealed by LocalUi.current.core.guard.sealed.collectAsState(); return watch(sealed) { s -> sealed && s.tabs.any { it.content.private } } }
 
 fun BrowserState.tab(id: String?) = id?.let { findTab(it) }
+/** 웹앱 창의 페이지까지 찾아요. */
+fun BrowserState.page(id: String?): mozilla.components.browser.state.state.SessionState? = id?.let { findTabOrCustomTab(it) }
